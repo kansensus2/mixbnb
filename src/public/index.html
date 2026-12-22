@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>mixbnb</title><link rel="icon" href="data:,"><link rel="stylesheet" href="/style.css"></head>
+<body>
+<header><strong>mixbnb</strong><span id="tunnel" class="pill" role="status">Starting</span>
+<button id="exit" class="quiet" disabled>Show exit IP</button><button id="lock" class="quiet" hidden>Lock</button></header>
+<main>
+<section id="gate" hidden>
+  <h1 id="gate-title"></h1><p id="gate-text"></p>
+  <form id="gate-form">
+    <label>Password<input id="pw" type="password" minlength="10" required autocomplete="off"></label>
+    <label id="secret-row">Recovery phrase or private key, only to import a wallet<textarea id="secret" rows="2" autocomplete="off" spellcheck="false"></textarea></label>
+    <button id="gate-go"></button>
+  </form>
+</section>
+<section id="phrase" hidden><h1>Write down your recovery phrase</h1>
+  <p>It is shown once. Anyone who has it controls the wallet, and nobody can restore it for you.</p>
+  <ol id="words"></ol><button id="phrase-ok">I have written it down</button></section>
+<div id="wallet" hidden>
+  <section class="top">
+    <label>Network<select id="network"></select></label>
+    <p class="amount"><span id="native">–</span></p><p id="usd" class="dim"></p>
+    <p class="addr"><code id="address"></code><button id="copy" class="quiet">Copy</button></p>
+    <ul id="tokens"></ul><button id="refresh" class="quiet">Refresh balances</button>
+  </section>
+  <section><h2>Send</h2>
+    <form id="send">
+      <label>Recipient<input id="to" required autocomplete="off" spellcheck="false" placeholder="0x…"></label>
+      <div class="two"><label>Amount<input id="amount" required inputmode="decimal" autocomplete="off"></label>
+      <label>Asset<select id="asset"></select></label></div>
+      <label>Other BEP-20 token address, optional<input id="custom" autocomplete="off" spellcheck="false" placeholder="0x…"></label>
+      <label class="check"><input id="gasless" type="checkbox" checked>Use MegaFuel to pay the fee if it accepts the transfer</label>
+      <button>Review transfer</button>
+    </form>
+    <div id="review" hidden><h3>Check before you send</h3><dl id="facts"></dl>
+      <button id="confirm">Send</button><button id="cancel" class="quiet">Cancel</button></div>
+    <div id="sent" hidden></div>
+  </section>
+</div>
+<p id="error" role="alert"></p>
+<section id="traffic"><h2>Network traffic</h2>
+  <p><b id="n-mix">0</b> over the mixnet · <b id="n-clear">0</b> direct, to join the mixnet · <b id="n-block">0</b> blocked</p>
+  <div class="scroll"><table><thead><tr><th>Time</th><th>Route</th><th>Host</th><th>Content</th><th>Took</th></tr></thead><tbody id="flows"></tbody></table></div></section>
+</main><script src="/app.js" type="module"></script></body></html>

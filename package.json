@@ -1,0 +1,19 @@
+{
+  "name": "mixbnb",
+  "version": "0.1.0",
+  "description": "BNB Chain wallet whose network traffic goes through the Nym mixnet, or not at all",
+  "type": "module",
+  "license": "MIT",
+  "private": true,
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "start": "node src/cli.js ui",
+    "check": "node src/cli.js check",
+    "report": "node src/cli.js report",
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "@nymproject/mix-fetch": "3.1.2",
+    "viem": "2.58.15"
+  }
+}

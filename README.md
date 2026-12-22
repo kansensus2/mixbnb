@@ -1,0 +1,81 @@
+# mixbnb
+
+A BNB Chain wallet whose network traffic goes through the [Nym mixnet](https://nym.com), or not at all.
+
+An RPC provider normally sees your IP address next to every address you query and every transaction you send. mixbnb hides that link. It denies all outbound traffic by default and permits only the two connections that a Nym client needs to join the mixnet. If the tunnel fails, requests fail: there is no clearnet fallback.
+
+## What it does
+
+- Creates or imports a wallet. The key is encrypted on your computer (scrypt, AES-256-GCM).
+- Reads BNB and BEP-20 balances on BSC and opBNB, testnet first.
+- Sends BNB and BEP-20 tokens. Signing is local, broadcasting is over the mixnet.
+- Asks MegaFuel, the BNB Chain paymaster, to cover the fee, and falls back to a normal fee if it declines.
+- Shows every network flow live: mixnet, direct or blocked.
+
+## Run
+
+Needs Node.js 22 or later.
+
+```
+npm install
+npm test            # no internet needed
+npm run check       # tries 14 ways to bypass the mixnet; all must be blocked
+npm start           # opens nothing by itself: copy the printed link into your browser
+npm run report      # writes report/ROUTING-REPORT.md
+```
+
+Test BNB comes from the [official faucet](https://www.bnbchain.org/en/testnet-faucet). The faucet is a website outside the wallet, so it sees your browser's IP.
+
+## Routing report
+
+`npm run report` measures, and fills in from that run only:
+
+1. every outbound flow, mixnet or clearnet, with the reason for each exception;
+2. the source IP that two echo services see, with and without the mixnet;
+3. the bypass test, plus an independent check by the operating system;
+4. latency of four real flows, with and without the mixnet;
+5. a BNB Chain transaction, if you add `--tx <hash>`.
+
+The baseline contacts the same services directly from your IP, using a burn address instead of yours. `ROUTING-REPORT.md` shortens your IP. The `raw-*.json` file does not, and git ignores it.
+
+### Verify the route with a node you run
+
+Pin your own exit gateway, and the echo services should report that node's IP:
+
+```
+node src/cli.js report --exit <node identity key> --tx <hash>
+```
+
+The node must run in `exit-gateway` mode. The wallet looks up its address and IP in the Nym directory. Use `--exit-ip` if it sends traffic from an address it does not announce. `--entry <identity key>` pins the entry gateway, which must offer WSS.
+
+Pin nodes only for this test. A fixed exit makes your sessions linkable, and an entry and exit run by one operator can be correlated.
+
+## How bypass is prevented
+
+| Layer | Rule |
+|---|---|
+| `fetch` | Nym directory hosts only, `/api/` paths, HTTPS |
+| `WebSocket` | Only a gateway named in the directory just downloaded, WSS |
+| TCP and TLS | Only hosts admitted by the two rules above |
+| DNS | Same hosts only |
+| UDP, child processes, worker threads | Denied |
+| Wallet page | Content-Security-Policy: this computer only |
+
+`src/guard.js` loads before any other module. `src/oswatch.js` runs in another process, asks the operating system for the wallet's real connections, and compares them with what the guard admitted.
+
+## BNB stack
+
+| Part | Use |
+|---|---|
+| BNB Smart Chain, opBNB | Balances, transfers, receipts |
+| BEP-20 | Token balances and transfers |
+| MegaFuel paymaster | `pm_isSponsorable`, then a transaction with gas price 0 |
+
+## Limits
+
+- The mixnet hides who is asking. The RPC provider still sees which addresses are asked about, and the chain stays public.
+- The guard covers JavaScript. Native code could avoid it; the project installs none.
+- The Nym client starts with a new identity each time, so every start rejoins the mixnet.
+- One account per wallet. Not audited: use testnet, or small amounts.
+
+MIT licensed.

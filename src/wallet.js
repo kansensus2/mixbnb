@@ -1,4 +1,4 @@
-import { createPublicClient, http, erc20Abi, encodeFunctionData, formatUnits, getAddress, isAddress, keccak256, parseUnits, toHex } from 'viem';
+import { createPublicClient, http, erc20Abi, parseEventLogs, encodeFunctionData, formatUnits, getAddress, isAddress, keccak256, parseUnits, toHex } from 'viem';
 import { NETWORKS, PRICE_URL, ECHO_URLS } from './chains.js';
 import { via } from './tunnel.js';
 import { rpcFetch } from './rpc.js';
@@ -135,5 +135,14 @@ export async function send(q, account) {
 export async function receipt(name, hash) {
   if (!/^0x[0-9a-f]{64}$/i.test(hash)) throw new Error('not a transaction hash');
   const r = await client(name).request({ method: 'eth_getTransactionReceipt', params: [hash] });
-  return r && { status: r.status === '0x1' ? 'success' : 'reverted', block: Number(r.blockNumber), gasUsed: Number(r.gasUsed), effectiveGasPrice: r.effectiveGasPrice, from: r.from };
+  return r && { status: r.status === '0x1' ? 'success' : 'reverted', block: Number(r.blockNumber), gasUsed: Number(r.gasUsed), effectiveGasPrice: r.effectiveGasPrice, from: r.from, logs: r.logs ?? [] };
+}
+
+/** What a transaction moved, read from its BEP-20 Transfer event. Null if it has none. */
+export async function tokenMoved(name, { from, logs }) {
+  const [e] = parseEventLogs({ abi: erc20Abi, eventName: 'Transfer', logs }).filter((l) => l.args.from.toLowerCase() === from.toLowerCase());
+  if (!e) return null;
+  const read = (functionName) => client(name).readContract({ address: e.address, abi: erc20Abi, functionName });
+  const [symbol, decimals] = await Promise.all([read('symbol'), read('decimals')]);
+  return { symbol: symbol.slice(0, 16), amount: formatUnits(e.args.value, decimals), token: e.address };
 }

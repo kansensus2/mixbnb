@@ -13,10 +13,10 @@ Options
   --port <n>               page port, default 8787
   --exit-ip <ip>           report: IP that echo services should see
   --rounds <n>             report: requests per flow, default 5
-  --tx <hash>              report: include this transaction
+  --tx <hash>              report: include this transaction; repeat for more
   --network <name>         report: network of --tx, default bsc-testnet`;
 try {
-  const { values: o, positionals: [cmd = 'help'] } = parseArgs({ allowPositionals: true, options: Object.fromEntries(['entry', 'exit', 'port', 'exit-ip', 'rounds', 'tx', 'network'].map((k) => [k, { type: 'string' }])) });
+  const { values: o, positionals: [cmd = 'help'] } = parseArgs({ allowPositionals: true, options: Object.fromEntries(['entry', 'exit', 'port', 'exit-ip', 'rounds', 'tx', 'network'].map((k) => [k, { type: 'string', multiple: k === 'tx' }])) });
   const nodes = { entry: o.entry ?? process.env.NYM_ENTRY, exit: o.exit ?? process.env.NYM_EXIT };
   if (cmd === 'ui') {
     await import('./guard.js');       // before anything that can open a connection
@@ -31,7 +31,7 @@ try {
   } else if (cmd === 'report') {
     const rounds = Number(o.rounds ?? 5);
     if (!Number.isInteger(rounds) || rounds < 1 || rounds > 50) throw new Error('--rounds must be 1 to 50');
-    const ok = await (await import('./report.js')).report({ ...nodes, rounds, tx: o.tx, network: o.network ?? 'bsc-testnet', exitIp: o['exit-ip'] });
+    const ok = await (await import('./report.js')).report({ ...nodes, rounds, tx: o.tx ?? [], network: o.network ?? 'bsc-testnet', exitIp: o['exit-ip'] });
     process.exit(ok ? 0 : 1);
   } else console.log(HELP);
 } catch (e) { console.error(`Error: ${e.message}`); process.exit(1); }

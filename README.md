@@ -34,7 +34,7 @@ Test BNB comes from the [official faucet](https://www.bnbchain.org/en/testnet-fa
 2. the source IP that two echo services see, with and without the mixnet;
 3. the bypass test, plus an independent check by the operating system;
 4. latency of four real flows, with and without the mixnet;
-5. a BNB Chain transaction, if you add `--tx <hash>`.
+5. BNB Chain transactions, if you add `--tx <hash>` (repeat it for more than one).
 
 The baseline contacts the same services directly from your IP, using a burn address instead of yours. `ROUTING-REPORT.md` shortens your IP. The `raw-*.json` file does not, and git ignores it.
 
@@ -70,6 +70,8 @@ Pin nodes only for this test. A fixed exit makes your sessions linkable, and an 
 | BNB Smart Chain, opBNB | Balances, transfers, receipts |
 | BEP-20 | Token balances and transfers |
 | MegaFuel paymaster | `pm_isSponsorable`, then a transaction with gas price 0 |
+
+Shown live on BSC testnet: a BNB transfer, and a BEP-20 transfer whose fee MegaFuel paid. opBNB transfers are covered by automated tests only. See [the routing report](report/ROUTING-REPORT.md).
 
 ## Limits
 

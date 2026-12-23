@@ -41,6 +41,14 @@ const EXCEPTIONS = [
   ['Report baseline (`src/baseline.js`)', 'Clearnet on purpose', 'Supplies the “without mixnet” columns below. Separate process, no wallet access, queries only a burn address.'],
 ];
 
+const free = (t) => t.effectiveGasPrice !== undefined && BigInt(t.effectiveGasPrice) === 0n;
+function transactions(txs, row) {
+  if (!txs.length) return ['Not included. Send a transaction in the wallet, then run the report with `--tx <hash>`.'];
+  return ['Receipts read over the mixnet during this run.', '',
+    row('Transaction', 'Network', 'Type', 'Status', 'Block', 'Gas used', 'Fee', 'Sent by this wallet'), row('---', '---', '---', '---', '---:', '---:', '---', '---'),
+    ...txs.map((t) => row(`\`${t.hash}\``, t.network, t.block ? (t.moved ? `BEP-20 transfer, ${t.moved.amount} ${t.moved.symbol}` : 'BNB transfer or contract call') : 'n/a', t.status, t.block ?? 'n/a', t.gasUsed ?? 'n/a', t.block ? (free(t) ? 'gas price 0, sponsored through MegaFuel' : 'paid by the sender') : 'n/a', t.own === undefined ? 'n/a' : t.own ? 'yes' : '**no**'))];
+}
+
 export function render(d) {
   const { base, mix, os, check, opts, at } = d;
   const v = verdicts({ base, mix, os, check, exitIp: opts.exitIp });
@@ -78,8 +86,8 @@ export function render(d) {
     '## 4. Latency', '', `Medians of ${opts.rounds} requests after one warm-up request, run one at a time. Tunnel setup took ${s(mix.tunnel.setupMs)}.`, '',
     row('Flow', 'Without mixnet', 'With mixnet', 'Ratio', 'With mixnet, min to max', 'First request over mixnet', 'Errors (without / with)'), row('---', '---:', '---:', '---:', '---:', '---:', '---:'),
     ...mix.latency.map((m) => { const b = base.latency.find((x) => x.name === m.name), bm = median(b.warm), mm = median(m.warm); return row(m.name, s(bm), s(mm), bm && mm ? `${(mm / bm).toFixed(1)}×` : 'n/a', m.warm.length ? `${s(Math.min(...m.warm))} to ${s(Math.max(...m.warm))}` : 'n/a', s(m.cold), `${b.errors.length} / ${m.errors.length}`); }), '',
-    '## 5. BNB Chain transaction', '',
-    mix.tx ? `Receipt read over the mixnet: \`${mix.tx.hash}\` on ${mix.tx.network}, ${mix.tx.status}${mix.tx.block ? `, block ${mix.tx.block}, gas used ${mix.tx.gasUsed}${BigInt(mix.tx.effectiveGasPrice ?? 1) === 0n ? ', gas price 0 (sponsored through MegaFuel)' : ''}` : ''}.${mix.tx.own === true ? ' Sent by the mixbnb wallet on this computer.' : mix.tx.own === false ? ' **Not sent by the mixbnb wallet on this computer.**' : ''}` : 'Not included. Send a transaction in the wallet, then run the report with `--tx <hash>`.', '',
+    '## 5. BNB Chain transactions', '',
+    ...transactions(mix.txs ?? [], row), '',
     '## Limits', '',
     '- The guard covers JavaScript in the wallet process. Native addons or `process.binding` could avoid it; the project installs no native addons, and the operating-system check is there to reveal such a case.',
     '- The exit node sees which hosts are contacted, not the content, because TLS ends at the destination.',
@@ -113,6 +121,6 @@ export async function report(opts) {
   await writeFile(`report/raw-${at.replace(/[:.]/g, '-')}.json`, JSON.stringify(data, null, 2));
   say(`\nCoverage ${v.coverage} · Source IP ${v.ip}${v.exit ? ` · Chosen exit ${v.exit}` : ''} · Bypass ${v.bypass} · OS check ${v.os} · Latency ${v.latency}`);
   say('Wrote report/ROUTING-REPORT.md (safe to publish) and report/raw-*.json (contains your real IP: do not publish)');
-  if (mix.tx) say(`Transaction: ${mix.tx.status}${mix.tx.own === undefined ? '' : mix.tx.own ? ', sent by this wallet' : ', NOT sent by this wallet'}`);
+for (const t of mix.txs) say(`Transaction ${t.hash.slice(0, 10)}…: ${t.status}${t.own === undefined ? '' : t.own ? ', sent by this wallet' : ', NOT sent by this wallet'}${free(t) ? ', fee paid through MegaFuel' : ''}`);
   return ['coverage', 'ip', 'bypass', 'os', 'latency'].every((k) => v[k] === 'PASS') && (!v.exit || v.exit === 'PASS');
 }

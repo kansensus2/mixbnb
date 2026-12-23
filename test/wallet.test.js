@@ -105,6 +105,16 @@ test('a lost reply still returns the hash', async () => {
   assert.match(r.uncertain, /before you retry/);
 });
 
+test('a BEP-20 transfer is recognised from its event', async () => {
+  const { tokenMoved } = await import('../src/wallet.js');
+  const pad = (a) => '0x' + a.slice(2).toLowerCase().padStart(64, '0');
+  const log = { address: '0x337610d27c682E347C9cD60BD4b3b107C9d34dDd', topics: ['0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef', pad(address), pad(TO)], data: '0x' + (10n ** 18n).toString(16).padStart(64, '0') };
+  const m = await tokenMoved('bsc-testnet', { from: address, logs: [log] });
+  assert.deepEqual([m.symbol, m.amount], ['USDT', '1']);
+  assert.equal(await tokenMoved('bsc-testnet', { from: TO, logs: [log] }), null);
+  assert.equal(await tokenMoved('bsc-testnet', { from: address, logs: [] }), null);
+});
+
 test('a silent exit is reported, and recovers', async () => {
   F.dead = 'https://';
   await heartbeat('https://rpc.example'); assert.equal(tunnelInfo().state, 'ready');

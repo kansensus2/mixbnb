@@ -14,17 +14,19 @@ try {
   const byUrl = new Map(TARGETS.map((t) => [t.req[0], t.flow]));
   const measured = await measure((url, init) => via(byUrl.get(url) ?? 'api:ip-echo')(url, init), o.rounds);
   const txs = [];
-  if (o.tx?.length && !Object.hasOwn(NETWORKS, o.network)) throw new Error('unknown network');
   const mine = (await readKeystore())?.address.toLowerCase();
-  for (const hash of o.tx ?? []) {
-    const t = { hash, network: o.network };
+  for (const item of o.tx ?? []) {
+    const [hash, network = o.network] = item.split('@');
+    const t = { hash, network };
     try {
-      const r = await receipt(o.network, hash);
+      if (!Object.hasOwn(NETWORKS, network)) throw new Error('unknown network');
+      const r = await receipt(network, hash);
       if (!r) t.status = 'not found';
       else {
-        const { from, logs, ...rest } = r;
+        const { from, to, logs, ...rest } = r;
         Object.assign(t, rest, { own: from.toLowerCase() === mine });
-        t.moved = await tokenMoved(o.network, { from, logs });
+        if (to?.toLowerCase() === NETWORKS[network].bridge?.to.toLowerCase()) t.bridge = NETWORKS[network].bridge.target;
+        t.moved = await tokenMoved(network, { from, logs });
       }
     } catch (e) { t.status ??= 'lookup failed'; t.error = e.message; }
     txs.push(t);

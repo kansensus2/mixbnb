@@ -38,7 +38,7 @@ thead .n{white-space:normal;vertical-align:bottom}
 <main>
 <h1>A BNB Chain wallet that uses the Nym mixnet, or no network at all</h1>
 <p>An RPC provider normally sees your IP address next to every address you query and every transaction you send. mixbnb removes that link. If the mixnet is not available, the wallet sends nothing.</p>
-<p class="links"><a href="https://github.com/kansensus2/mixbnb">Get the code</a><a href="https://github.com/kansensus2/mixbnb/blob/main/report/ROUTING-REPORT.md">Read the routing report</a></p>
+<p class="links"><a href="https://github.com/kansensus2/mixbnb">Get the code</a><a href="https://github.com/kansensus2/mixbnb/blob/main/report/ROUTING-REPORT.md">Read the routing report</a><a href="https://youtu.be/pk6SjeDZen8">Watch the demo</a></p>
 
 <svg class="route wide" viewBox="0 0 780 190" role="img" aria-label="Wallet traffic goes through the Nym mixnet to BNB Chain. The direct route is blocked.">
 <g fill="none" stroke="var(--go)" stroke-width="2"><rect x="1" y="26" width="150" height="62" rx="8"/><rect x="300" y="26" width="180" height="62" rx="8"/><rect x="629" y="26" width="150" height="62" rx="8"/><path d="M151 57H290M480 57H619"/><path d="M283 51l8 6-8 6M612 51l8 6-8 6"/></g>
@@ -56,31 +56,31 @@ thead .n{white-space:normal;vertical-align:bottom}
 </svg>
 
 <h2>Measured on a live network</h2>
-<p>These results come from one run on Windows on 23 December 2026. The exit was a Nym node run by the author, so its address could be checked.</p>
+<p>These results come from one run on Windows on 24 December 2026. The exit was a Nym node run by the author, so its address could be checked.</p>
 <div class="scroll"><table>
 <thead><tr><th>Check</th><th>Result</th></tr></thead>
 <tbody>
-<tr><th scope="row">Coverage</th><td>29 of 29 application requests used the mixnet. All 9 direct connections went to Nym infrastructure.</td></tr>
+<tr><th scope="row">Coverage</th><td>31 of 31 application requests used the mixnet. All 9 direct connections went to Nym infrastructure.</td></tr>
 <tr><th scope="row">Source IP</th><td>Two echo services saw 62.169.17.208, the exit node, and not the user’s address.</td></tr>
 <tr><th scope="row">Bypass</th><td>0 of 14 attempts got out. Without the guard, 11 of 11 did.</td></tr>
 <tr><th scope="row">Independent check</th><td>The operating system reported no TCP connection that the guard had not approved.</td></tr>
-<tr><th scope="row">BNB Chain</th><td>Two transfers sent from the wallet were confirmed on BSC testnet: BNB in block 150000943, and 1 USDT (BEP-20) in block 150194267. MegaFuel paid the fee for the second one.</td></tr>
+<tr><th scope="row">BNB Chain</th><td>Four transactions sent from the wallet were confirmed. On BSC testnet: a BNB transfer, a transfer of 1 USDT (BEP-20) with the fee paid through MegaFuel, and a move of BNB to opBNB through its bridge. On opBNB testnet: a BNB transfer.</td></tr>
 </tbody></table></div>
 
 <h2>What privacy costs in time</h2>
 <div class="scroll"><table>
 <thead><tr><th>Request</th><th class="n">Direct</th><th class="n">Mixnet</th><th class="n">First over mixnet</th></tr></thead>
 <tbody>
-<tr><th scope="row">BSC testnet RPC</th><td class="n">131 ms</td><td class="n">818 ms</td><td class="n">13.04 s</td></tr>
-<tr><th scope="row">opBNB testnet RPC</th><td class="n">408 ms</td><td class="n">912 ms</td><td class="n">12.81 s</td></tr>
-<tr><th scope="row">MegaFuel paymaster</th><td class="n">316 ms</td><td class="n">1.14 s</td><td class="n">9.30 s</td></tr>
-<tr><th scope="row">BNB price</th><td class="n">449 ms</td><td class="n">874 ms</td><td class="n">20.81 s</td></tr>
+<tr><th scope="row">BSC testnet RPC</th><td class="n">133 ms</td><td class="n">485 ms</td><td class="n">7.61 s</td></tr>
+<tr><th scope="row">opBNB testnet RPC</th><td class="n">393 ms</td><td class="n">674 ms</td><td class="n">8.19 s</td></tr>
+<tr><th scope="row">MegaFuel paymaster</th><td class="n">321 ms</td><td class="n">803 ms</td><td class="n">6.75 s</td></tr>
+<tr><th scope="row">BNB price</th><td class="n">265 ms</td><td class="n">600 ms</td><td class="n">6.43 s</td></tr>
 </tbody></table></div>
 <p class="dim">Medians of five requests, after the first one.</p>
 
 <h2>What it does</h2>
 <p>It creates or imports a wallet and keeps the key encrypted on your computer. It reads BNB and BEP-20 balances and sends transfers on BSC and opBNB. It asks MegaFuel, the BNB Chain paymaster, to cover the fee, and uses a normal fee if MegaFuel declines. It lists every network flow as it happens.</p>
-<p>BNB transfers, BEP-20 transfers and MegaFuel sponsorship have been shown live on BSC testnet. On opBNB, live runs covered reads. Transfers there are covered by automated tests only.</p>
+<p>On testnet it can also move BNB from BSC to opBNB through the official bridge contract.</p>
 
 <h2>Run it</h2>
 <p>You need Node.js 22 or later. The wallet runs on your computer and opens in your browser.</p>

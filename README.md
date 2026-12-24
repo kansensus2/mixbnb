@@ -9,6 +9,7 @@ An RPC provider normally sees your IP address next to every address you query an
 - Creates or imports a wallet. The key is encrypted on your computer (scrypt, AES-256-GCM).
 - Reads BNB and BEP-20 balances on BSC and opBNB, testnet first.
 - Sends BNB and BEP-20 tokens. Signing is local, broadcasting is over the mixnet.
+- Moves test BNB from BSC to opBNB through the official bridge contract.
 - Asks MegaFuel, the BNB Chain paymaster, to cover the fee, and falls back to a normal fee if it declines.
 - Shows every network flow live: mixnet, direct or blocked.
 
@@ -68,10 +69,11 @@ Pin nodes only for this test. A fixed exit makes your sessions linkable, and an 
 | Part | Use |
 |---|---|
 | BNB Smart Chain, opBNB | Balances, transfers, receipts |
+| opBNB bridge | Moves BNB from BSC testnet to opBNB testnet |
 | BEP-20 | Token balances and transfers |
 | MegaFuel paymaster | `pm_isSponsorable`, then a transaction with gas price 0 |
 
-Shown live on BSC testnet: a BNB transfer, and a BEP-20 transfer whose fee MegaFuel paid. opBNB transfers are covered by automated tests only. See [the routing report](report/ROUTING-REPORT.md).
+Shown live on testnet: a BNB transfer on BSC, a BEP-20 transfer whose fee MegaFuel paid, a move of BNB to opBNB through its bridge, and a BNB transfer on opBNB. See [the routing report](report/ROUTING-REPORT.md) and [the demo video](https://youtu.be/pk6SjeDZen8). The video shows the figures of [the report from 23 December](report/ROUTING-REPORT-2026-12-23.md).
 
 ## Limits
 

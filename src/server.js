@@ -28,7 +28,7 @@ export async function serve({ port, entry, exit, tunnel = startTunnel, log = con
   const api = {
     'GET state': async () => ({
       tunnel: tunnelInfo(), address: account?.address ?? (await ks.readKeystore())?.address ?? null, unlocked: !!account,
-      networks: Object.entries(NETWORKS).map(([id, n]) => ({ id, label: n.label, testnet: n.testnet })),
+      networks: Object.entries(NETWORKS).map(([id, n]) => ({ id, label: n.label, testnet: n.testnet, bridge: n.bridge ? NETWORKS[n.bridge.target].label : null })),
     }),
     'GET flows': async () => { const s = snapshot(); return { flows: s.flows.slice(-200).reverse(), blocked: s.blocked.slice(-50).reverse(), totals: { mixnet: s.flows.filter((f) => f.route === 'mixnet').length, clearnet: s.flows.filter((f) => f.route === 'clearnet').length, blocked: s.blocked.length } }; },
     'POST create': async (b) => { const r = await ks.createKeystore(b.password, b.secret?.trim() || undefined); account = r.account; return { address: account.address, mnemonic: r.mnemonic }; },

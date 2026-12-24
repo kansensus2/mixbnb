@@ -68,8 +68,12 @@ export async function isSponsorable(name, tx) {
 }
 
 /** Build and price a transfer. Nothing is signed or broadcast here. */
-export async function quote(name, from, { to, amount, tokenAddress, gasless = true }) {
+export async function quote(name, from, { to, amount, tokenAddress, gasless = true, bridge = false }) {
   const n = net(name), c = client(name);
+  if (bridge) {
+    if (!n.bridge) throw new Error('moving to opBNB is available on BSC testnet only');
+    to = n.bridge.to; tokenAddress = undefined; gasless = false;
+  }
   if (!isAddress(to ?? '')) throw new Error('recipient address is not valid');
   if (!/^\d+(\.\d+)?$/.test(String(amount))) throw new Error('amount is not a number');
   to = getAddress(to);
@@ -91,7 +95,8 @@ export async function quote(name, from, { to, amount, tokenAddress, gasless = tr
     if (call.value > native) throw new Error(`not enough ${n.symbol}`);
   }
   const estimated = await c.estimateGas({ account: from, ...call });
-  const gas = tokenAddress ? (estimated * 12n) / 10n : estimated;
+  // A plain transfer costs exactly 21000. Contracts can need more by the time the block is made.
+  const gas = estimated === 21000n ? estimated : (estimated * (bridge ? 15n : 12n)) / 10n;
 
   let sponsored = { ok: false };
   if (gasless) sponsored = await isSponsorable(name, { from, ...call, gas }).catch((e) => ({ ok: false, note: e.message }));
@@ -102,7 +107,7 @@ export async function quote(name, from, { to, amount, tokenAddress, gasless = tr
     network: name, sponsored: sponsored.ok,
     tx: { chainId: n.chain.id, type: 'legacy', nonce, gas, gasPrice, ...call },
     view: {
-      network: n.label, testnet: n.testnet, to, amount: String(amount), asset,
+      network: n.label, testnet: n.testnet, to, bridgeTo: bridge ? net(n.bridge.target).label : undefined, amount: String(amount), asset,
       fee: sponsored.ok ? '0' : formatUnits(fee, 18), feeSymbol: n.symbol,
       sponsored: sponsored.ok, sponsor: sponsored.sponsor, sponsorNote: sponsored.note,
     },
@@ -135,7 +140,7 @@ export async function send(q, account) {
 export async function receipt(name, hash) {
   if (!/^0x[0-9a-f]{64}$/i.test(hash)) throw new Error('not a transaction hash');
   const r = await client(name).request({ method: 'eth_getTransactionReceipt', params: [hash] });
-  return r && { status: r.status === '0x1' ? 'success' : 'reverted', block: Number(r.blockNumber), gasUsed: Number(r.gasUsed), effectiveGasPrice: r.effectiveGasPrice, from: r.from, logs: r.logs ?? [] };
+  return r && { status: r.status === '0x1' ? 'success' : 'reverted', block: Number(r.blockNumber), gasUsed: Number(r.gasUsed), effectiveGasPrice: r.effectiveGasPrice, from: r.from, to: r.to, logs: r.logs ?? [] };
 }
 
 /** What a transaction moved, read from its BEP-20 Transfer event. Null if it has none. */

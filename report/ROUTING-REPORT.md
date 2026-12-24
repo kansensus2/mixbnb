@@ -1,6 +1,6 @@
 # Routing report
 
-Measured 2026-12-23T18:10:51.418Z on win32, Node v24.22.3. Every number below comes from this run.
+Measured 2026-12-24T13:49:13.758Z on win32, Node v24.22.3. Every number below comes from this run.
 
 | Check | Result |
 | --- | --- |
@@ -13,13 +13,13 @@ Measured 2026-12-23T18:10:51.418Z on win32, Node v24.22.3. Every number below co
 
 ## 1. Outbound flows
 
-Recorded in the wallet process during this run: 29 requests over the mixnet, 9 clearnet connections, all of them needed to join the mixnet.
+Recorded in the wallet process during this run: 31 requests over the mixnet, 9 clearnet connections, all of them needed to join the mixnet.
 
 | Flow | Route | Host | Content | Count | Failed |
 | --- | --- | --- | --- | ---: | ---: |
 | nym-directory | **clearnet** | validator.nymtech.net | /api/v2/nym-nodes/described | 2 | 0 |
 | nym-directory | **clearnet** | validator.nymtech.net | /api/v2/unstable/nym-nodes/skimmed/entry-gateways | 2 | 0 |
-| nym-entry-gateway | **clearnet** | gateway7.petroff-staking.space | Sphinx packets over wss:// | 2 | 0 |
+| nym-entry-gateway | **clearnet** | nym-exit-pl02.hermes-stakepool.de | Sphinx packets over wss:// | 2 | 0 |
 | nym-directory | **clearnet** | validator.nymtech.net | /api/v1/epoch/key-rotation-info | 1 | 0 |
 | nym-directory | **clearnet** | validator.nymtech.net | /api/v1/nym-nodes/rewarded-set | 1 | 0 |
 | nym-directory | **clearnet** | validator.nymtech.net | /api/v2/unstable/nym-nodes/skimmed/mixnodes/active | 1 | 0 |
@@ -29,8 +29,9 @@ Recorded in the wallet process during this run: 29 requests over the mixnet, 9 c
 | api:price | **mixnet** | data-api.binance.vision | GET | 6 | 0 |
 | api:ip-echo | **mixnet** | api.ipify.org | GET | 1 | 0 |
 | api:ip-echo | **mixnet** | icanhazip.com | GET | 1 | 0 |
-| rpc:bsc-testnet | **mixnet** | bsc-testnet-dataseed.bnbchain.org | eth_getTransactionReceipt | 2 | 0 |
+| rpc:bsc-testnet | **mixnet** | bsc-testnet-dataseed.bnbchain.org | eth_getTransactionReceipt | 3 | 0 |
 | rpc:bsc-testnet | **mixnet** | bsc-testnet-dataseed.bnbchain.org | eth_call | 1 | 0 |
+| rpc:opbnb-testnet | **mixnet** | opbnb-testnet-rpc.bnbchain.org | eth_getTransactionReceipt | 1 | 0 |
 
 The wallet also uses the mainnet versions of the RPC and MegaFuel flows. They go through the same `via()` function in `src/tunnel.js`, as does the `eth_chainId` request that the open wallet page sends every 45 seconds to keep the exit session alive.
 
@@ -79,20 +80,20 @@ Chosen exit node: `7QxGjb9aV8BcSfQd9WjTx3v2T2NEH7vT3RFoGt4x8Pf7`, announced addr
 | dns.resolve4 | DNS | ECLEARNETBLOCKED |
 | dns.promises.lookup | DNS | ECLEARNETBLOCKED |
 
-**Detection.** A separate process asked the operating system 246 times which remote endpoints the wallet process was connected to. It found 2, of which 0 had not been approved by the guard. This is sampling, so a connection shorter than the interval of about 0.4 s can be missed. It covers TCP only.
+**Detection.** A separate process asked the operating system 150 times which remote endpoints the wallet process was connected to. It found 2, of which 0 had not been approved by the guard. This is sampling, so a connection shorter than the interval of about 0.4 s can be missed. It covers TCP only.
 
 **If the tunnel drops,** requests fail. The code has no clearnet fallback.
 
 ## 4. Latency
 
-Medians of 5 requests after one warm-up request, run one at a time. Tunnel setup took 3.76 s.
+Medians of 5 requests after one warm-up request, run one at a time. Tunnel setup took 3.47 s.
 
 | Flow | Without mixnet | With mixnet | Ratio | With mixnet, min to max | First request over mixnet | Errors (without / with) |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| BSC testnet RPC: eth_getBalance | 131 ms | 818 ms | 6.2× | 603 ms to 858 ms | 13.04 s | 0 / 0 |
-| opBNB testnet RPC: eth_blockNumber | 408 ms | 912 ms | 2.2× | 545 ms to 1.23 s | 12.81 s | 0 / 0 |
-| MegaFuel: pm_isSponsorable | 316 ms | 1.14 s | 3.6× | 751 ms to 1.32 s | 9.30 s | 0 / 0 |
-| Price API: BNBUSDT | 449 ms | 874 ms | 1.9× | 549 ms to 1.29 s | 20.81 s | 0 / 0 |
+| BSC testnet RPC: eth_getBalance | 133 ms | 485 ms | 3.6× | 395 ms to 802 ms | 7.61 s | 0 / 0 |
+| opBNB testnet RPC: eth_blockNumber | 393 ms | 674 ms | 1.7× | 533 ms to 796 ms | 8.19 s | 0 / 0 |
+| MegaFuel: pm_isSponsorable | 321 ms | 803 ms | 2.5× | 597 ms to 1.05 s | 6.75 s | 0 / 0 |
+| Price API: BNBUSDT | 265 ms | 600 ms | 2.3× | 524 ms to 737 ms | 6.43 s | 0 / 0 |
 
 ## 5. BNB Chain transactions
 
@@ -100,8 +101,10 @@ Receipts read over the mixnet during this run.
 
 | Transaction | Network | Type | Status | Block | Gas used | Fee | Sent by this wallet |
 | --- | --- | --- | --- | ---: | ---: | --- | --- |
-| `0xef5fc6a5cd96ec4cc930f1a6c5da7563a2a968c530a2c638d5c6d352c2db41b6` | bsc-testnet | BNB transfer or contract call | success | 150000943 | 21000 | paid by the sender | yes |
+| `0xef5fc6a5cd96ec4cc930f1a6c5da7563a2a968c530a2c638d5c6d352c2db41b6` | bsc-testnet | BNB transfer | success | 150000943 | 21000 | paid by the sender | yes |
 | `0x0dfbadffa99623685934e1bbb6f97d9a651702d92992d1fc3fd1fa3694abc6e9` | bsc-testnet | BEP-20 transfer, 1 USDT | success | 150194267 | 26891 | gas price 0, sponsored through MegaFuel | yes |
+| `0xf025912e6f2b5e76d2fb971b80d7c0097f1c366f68e14a4683686f9faf1d7a30` | bsc-testnet | BNB moved to opbnb-testnet through the opBNB bridge | success | 150353362 | 282930 | paid by the sender | yes |
+| `0x845a2bbae9b998949a32384dafaff165db5dd4808e86296116ed832e52752a38` | opbnb-testnet | BNB transfer | success | 237242658 | 21000 | paid by the sender | yes |
 
 ## Limits
 

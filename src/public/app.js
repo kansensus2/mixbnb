@@ -31,6 +31,7 @@ function render() {
   $('gate-text').textContent = fresh ? 'Choose a password of at least 10 characters. It encrypts the key on this computer.' : state.address;
   $('gate-go').textContent = fresh ? 'Create wallet' : 'Unlock';
   show('secret-row', fresh);
+  if ($('review').hidden) showBridge();
   $('address').textContent = state.address ?? '';
   if (!$('network').options.length) for (const n of state.networks) $('network').add(new Option(n.label + (n.testnet ? '' : ' (real funds)'), n.id));
   if (state.unlocked && ready && !loaded && !phrase) { loaded = true; run(balances)(); }
@@ -71,23 +72,32 @@ $('refresh').onclick = run(balances);
 $('network').onchange = () => { closeReview(); run(balances)(); };
 $('exit').onclick = run(async () => { $('exit').textContent = 'Asking…'; try { $('exit').textContent = `Exit IP ${(await api('GET', 'exit-ip')).ip}`; } catch (e) { $('exit').textContent = 'Show exit IP'; throw e; } });
 
-function closeReview() { quoteId = null; show('review', false); show('send', true); }
+const bridgeOf = () => state.networks.find((n) => n.id === $('network').value)?.bridge;
+function showBridge() { const b = bridgeOf(); show('bridge', !!b); if (b) $('bridge-title').textContent = `Move tBNB to ${b}`; }
+function closeReview() { quoteId = null; show('review', false); show('send', true); showBridge(); }
 $('cancel').onclick = closeReview;
 $('send').onsubmit = run(async () => {
   show('sent', false);
   const q = await api('POST', 'quote', { network: $('network').value, to: $('to').value.trim(), amount: $('amount').value.trim(), tokenAddress: $('custom').value.trim() || $('asset').value || undefined, gasless: $('gasless').checked });
-  quoteId = q.id;
-  const rows = [['Network', q.network + (q.testnet ? '' : ', real funds')], ['To', q.to], ['Amount', `${q.amount} ${q.asset}`],
-    ['Network fee', q.sponsored ? `0, paid by ${q.sponsor ?? 'a MegaFuel sponsor'}` : `about ${q.fee} ${q.feeSymbol}`],
-    ...(!q.sponsored && $('gasless').checked ? [['MegaFuel', q.sponsorNote ? 'Not available, you pay the fee' : 'Does not cover this transfer, you pay the fee']] : [])];
-  $('facts').replaceChildren(...rows.flatMap(([k, v]) => [Object.assign(document.createElement('dt'), { textContent: k }), Object.assign(document.createElement('dd'), { textContent: v })]));
-  show('send', false); show('review', true);
+  review(q, $('gasless').checked);
 });
+$('bridge').onsubmit = run(async () => {
+  show('sent', false);
+  review(await api('POST', 'quote', { network: $('network').value, amount: $('bridge-amount').value.trim(), bridge: true }), false);
+});
+function review(q, wantedGasless) {
+  quoteId = q.id;
+  const rows = [['Network', q.network + (q.testnet ? '' : ', real funds')], ...(q.bridgeTo ? [['Arrives on', `${q.bridgeTo}, at your own address, usually within minutes`], ['Bridge contract', q.to]] : [['To', q.to]]), ['Amount', `${q.amount} ${q.asset}`],
+    ['Network fee', q.sponsored ? `0, paid by ${q.sponsor ?? 'a MegaFuel sponsor'}` : `about ${q.fee} ${q.feeSymbol}`],
+    ...(!q.sponsored && wantedGasless ? [['MegaFuel', q.sponsorNote ? 'Not available, you pay the fee' : 'Does not cover this transfer, you pay the fee']] : [])];
+  $('facts').replaceChildren(...rows.flatMap(([k, v]) => [Object.assign(document.createElement('dt'), { textContent: k }), Object.assign(document.createElement('dd'), { textContent: v })]));
+  show('send', false); show('bridge', false); show('review', true);
+}
 $('confirm').onclick = run(async () => {
   const id = quoteId, network = $('network').value, job = ++sending;
   let r;
   try { r = await api('POST', 'send', { id }); } finally { closeReview(); }
-  $('amount').value = '';
+  $('amount').value = $('bridge-amount').value = '';
   const line = (t) => Object.assign(document.createElement('p'), { textContent: t });
   const status = line(r.uncertain ?? 'Sent. Waiting for a block…');
   $('sent').replaceChildren(status, Object.assign(document.createElement('code'), { textContent: r.hash }));

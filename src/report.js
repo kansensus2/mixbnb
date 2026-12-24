@@ -46,7 +46,7 @@ function transactions(txs, row) {
   if (!txs.length) return ['Not included. Send a transaction in the wallet, then run the report with `--tx <hash>`.'];
   return ['Receipts read over the mixnet during this run.', '',
     row('Transaction', 'Network', 'Type', 'Status', 'Block', 'Gas used', 'Fee', 'Sent by this wallet'), row('---', '---', '---', '---', '---:', '---:', '---', '---'),
-    ...txs.map((t) => row(`\`${t.hash}\``, t.network, t.block ? (t.moved ? `BEP-20 transfer, ${t.moved.amount} ${t.moved.symbol}` : 'BNB transfer or contract call') : 'n/a', t.status, t.block ?? 'n/a', t.gasUsed ?? 'n/a', t.block ? (free(t) ? 'gas price 0, sponsored through MegaFuel' : 'paid by the sender') : 'n/a', t.own === undefined ? 'n/a' : t.own ? 'yes' : '**no**'))];
+    ...txs.map((t) => row(`\`${t.hash}\``, t.network, t.block ? (t.bridge ? `BNB moved to ${t.bridge} through the opBNB bridge` : t.moved ? `BEP-20 transfer, ${t.moved.amount} ${t.moved.symbol}` : (t.gasUsed === 21000 ? 'BNB transfer' : 'contract call')) : 'n/a', t.status, t.block ?? 'n/a', t.gasUsed ?? 'n/a', t.block ? (free(t) ? 'gas price 0, sponsored through MegaFuel' : 'paid by the sender') : 'n/a', t.own === undefined ? 'n/a' : t.own ? 'yes' : '**no**'))];
 }
 
 export function render(d) {

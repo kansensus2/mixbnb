@@ -32,6 +32,9 @@
       <label class="check"><input id="gasless" type="checkbox" checked>Use MegaFuel to pay the fee if it accepts the transfer</label>
       <button>Review transfer</button>
     </form>
+    <form id="bridge" hidden><h3 id="bridge-title"></h3>
+      <label>Amount<input id="bridge-amount" required inputmode="decimal" autocomplete="off"></label>
+      <button>Review move</button></form>
     <div id="review" hidden><h3>Check before you send</h3><dl id="facts"></dl>
       <button id="confirm">Send</button><button id="cancel" class="quiet">Cancel</button></div>
     <div id="sent" hidden></div>

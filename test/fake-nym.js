@@ -14,7 +14,7 @@ const call = async (r) => {
     case 'eth_getBalance': return h(S.balance);
     case 'eth_getTransactionCount': return h(S.sent.length);
     case 'eth_gasPrice': return h(10n ** 9n);
-    case 'eth_estimateGas': return h(p[0].data ? 50000 : 21000);
+    case 'eth_estimateGas': return h(S.contractGas || (p[0].data ? 50000 : 21000));
     case 'eth_chainId': return h(97);
     case 'eth_blockNumber': return h(100);
     case 'pm_isSponsorable': return { sponsorable: S.sponsor, sponsorName: 'Test sponsor' };

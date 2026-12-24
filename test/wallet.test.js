@@ -86,6 +86,17 @@ test('sponsored BEP-20 transfer: gas price 0, sent to MegaFuel', async () => {
   F.sponsor = false;
 });
 
+test('move to opBNB: goes to the bridge contract, with spare gas, on testnet only', async () => {
+  F.contractGas = 300000;
+  const q = await api('POST', 'quote', { network: 'bsc-testnet', amount: '0.01', bridge: true, to: TO });
+  assert.deepEqual([q.to, q.bridgeTo, q.sponsored], ['0x677311Fd2cCc511Bbc0f581E8d9a07B033D5E840', 'opBNB testnet', false]);
+  await api('POST', 'send', { id: q.id });
+  const { tx } = F.sent.at(-1);
+  assert.deepEqual([tx.to.toLowerCase(), tx.value, tx.gas, tx.data ?? '0x'], ['0x677311fd2ccc511bbc0f581e8d9a07b033d5e840', 10n ** 16n, 450000n, '0x']);
+  F.contractGas = 0;
+  await assert.rejects(api('POST', 'quote', { network: 'bsc', amount: '0.01', bridge: true }), /testnet only/);
+});
+
 test('bad input is refused', async () => {
   const q = (o) => api('POST', 'quote', { network: 'bsc-testnet', to: TO, amount: '1', ...o });
   await assert.rejects(q({ to: '0x12' }), /recipient/);

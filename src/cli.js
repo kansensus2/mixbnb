@@ -13,7 +13,8 @@ Options
   --port <n>               page port, default 8787
   --exit-ip <ip>           report: IP that echo services should see
   --rounds <n>             report: requests per flow, default 5
-  --tx <hash>              report: include this transaction; repeat for more
+  --tx <hash>              report: include this transaction; repeat for more.
+                           Add @opbnb-testnet for another network
   --network <name>         report: network of --tx, default bsc-testnet`;
 try {
   const { values: o, positionals: [cmd = 'help'] } = parseArgs({ allowPositionals: true, options: Object.fromEntries(['entry', 'exit', 'port', 'exit-ip', 'rounds', 'tx', 'network'].map((k) => [k, { type: 'string', multiple: k === 'tx' }])) });

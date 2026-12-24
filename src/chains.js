@@ -26,5 +26,9 @@ export const NETWORKS = {
 // Sending BNB to this contract from an ordinary account credits the same address on opBNB.
 // Address: docs.bnbchain.org, "opBNB Protocol addresses", Proxy__OVM_L1StandardBridge. Testnet only on purpose.
 NETWORKS['bsc-testnet'].bridge = { to: '0x677311Fd2cCc511Bbc0f581E8d9a07B033D5E840', target: 'opbnb-testnet' };
+// The wallet has not been audited, so networks with real funds stay off until asked for.
+let mainnet = false;
+export const enableMainnet = () => { mainnet = true; };
+export const available = () => Object.entries(NETWORKS).filter(([, n]) => n.testnet || mainnet);
 export const PRICE_URL = 'https://data-api.binance.vision/api/v3/ticker/price?symbol=BNBUSDT';
 export const ECHO_URLS = ['https://api.ipify.org', 'https://icanhazip.com'];

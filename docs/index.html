@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:">
 <title>mixbnb: a BNB Chain wallet over the Nym mixnet</title>
 <meta name="description" content="A BNB Chain wallet that sends its traffic through the Nym mixnet, or sends nothing at all.">
 <link rel="icon" href="data:,">
@@ -21,6 +21,7 @@ a{color:var(--go)}a:focus-visible{outline:3px solid var(--go);outline-offset:3px
 .links a:first-child{background:var(--go);color:var(--on)}
 .route{width:100%;height:auto;margin:48px 0 0;display:block}
 .route.tall{display:none}
+.shot{width:100%;height:auto;display:block;margin:48px 0 0;border-radius:10px;border:1px solid var(--line)}
 .scroll{overflow-x:auto}
 table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
 th,td{text-align:left;padding:10px 16px 10px 0;border-top:1px solid var(--line);vertical-align:top}
@@ -38,7 +39,7 @@ thead .n{white-space:normal;vertical-align:bottom}
 <main>
 <h1>A BNB Chain wallet that uses the Nym mixnet, or no network at all</h1>
 <p>An RPC provider normally sees your IP address next to every address you query and every transaction you send. mixbnb removes that link. If the mixnet is not available, the wallet sends nothing.</p>
-<p class="links"><a href="https://github.com/kansensus2/mixbnb">Get the code</a><a href="https://github.com/kansensus2/mixbnb/blob/main/report/ROUTING-REPORT.md">Read the routing report</a><a href="https://youtu.be/pk6SjeDZen8">Watch the demo</a></p>
+<p class="links"><a href="https://github.com/kansensus2/mixbnb/releases/latest/download/mixbnb-windows-x64.zip">Download for Windows</a><a href="https://github.com/kansensus2/mixbnb">Get the code</a><a href="https://github.com/kansensus2/mixbnb/blob/main/report/ROUTING-REPORT.md">Read the routing report</a><a href="https://youtu.be/pk6SjeDZen8">Watch the demo</a></p>
 
 <svg class="route wide" viewBox="0 0 780 190" role="img" aria-label="Wallet traffic goes through the Nym mixnet to BNB Chain. The direct route is blocked.">
 <g fill="none" stroke="var(--go)" stroke-width="2"><rect x="1" y="26" width="150" height="62" rx="8"/><rect x="300" y="26" width="180" height="62" rx="8"/><rect x="629" y="26" width="150" height="62" rx="8"/><path d="M151 57H290M480 57H619"/><path d="M283 51l8 6-8 6M612 51l8 6-8 6"/></g>
@@ -54,6 +55,8 @@ thead .n{white-space:normal;vertical-align:bottom}
 <g fill="var(--ink)" font-family="system-ui,sans-serif" font-size="17" font-weight="600" text-anchor="middle"><text x="81" y="35">mixbnb</text><text x="81" y="170">Nym mixnet</text><text x="81" y="305">BNB Chain</text></g>
 <g fill="var(--warn)" font-family="system-ui,sans-serif" font-size="16" text-anchor="middle"><text x="224" y="160">direct:</text><text x="224" y="180">blocked</text></g>
 </svg>
+
+<img class="shot" src="window.png" width="1110" height="942" alt="The mixbnb window: a balance of 0.279962 tBNB on BSC testnet, a confirmed transfer, and a list of requests sent over the mixnet.">
 
 <h2>Measured on a live network</h2>
 <p>These results come from one run on Windows on 24 December 2026. The exit was a Nym node run by the author, so its address could be checked.</p>
@@ -83,7 +86,8 @@ thead .n{white-space:normal;vertical-align:bottom}
 <p>On testnet it can also move BNB from BSC to opBNB through the official bridge contract.</p>
 
 <h2>Run it</h2>
-<p>You need Node.js 22 or later. The wallet runs on your computer and opens in your browser.</p>
+<p>On 64-bit Windows, <a href="https://github.com/kansensus2/mixbnb/releases/latest/download/mixbnb-windows-x64.zip">download the ZIP file</a> (47 MB), extract it and double-click <code>mixbnb.exe</code>. You do not need to install anything. Windows may warn about an unknown publisher, because mixbnb is not signed.</p>
+<p>On other systems you need Node.js 22 or later. The wallet runs on your computer and opens in your browser.</p>
 <pre><code>git clone https://github.com/kansensus2/mixbnb.git
 cd mixbnb
 npm install
@@ -91,7 +95,7 @@ npm run check
 npm start</code></pre>
 
 <h2>Know the limits</h2>
-<p>The wallet has not been audited. Use it on testnet.</p>
+<p>The wallet has not been audited. It shows test networks only, unless you turn on the others.</p>
 <p>The mixnet hides who is asking, not what is asked: the RPC provider still sees the addresses you query, and the chain stays public. The guard covers JavaScript, not native code.</p>
 </main>
 <footer>MIT licensed. An independent project, not affiliated with Nym or BNB Chain. This page loads nothing from other sites.</footer>

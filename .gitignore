@@ -2,3 +2,4 @@ node_modules/
 report/raw-*.json
 *.log
 nym-tags/
+*.zip

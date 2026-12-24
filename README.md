@@ -7,6 +7,7 @@ An RPC provider normally sees your IP address next to every address you query an
 ## What it does
 
 - Creates or imports a wallet. The key is encrypted on your computer (scrypt, AES-256-GCM).
+- Keeps several wallets, each with its own password. One mixnet session serves one address: the Windows app starts a new session when you switch, so the RPC provider does not see two of your addresses together. Without the app, you restart mixbnb yourself.
 - Reads BNB and BEP-20 balances on BSC and opBNB, testnet first.
 - Sends BNB and BEP-20 tokens. Signing is local, broadcasting is over the mixnet.
 - Moves test BNB from BSC to opBNB through the official bridge contract.
@@ -26,6 +27,14 @@ npm run report      # writes report/ROUTING-REPORT.md
 ```
 
 Test BNB comes from the [official faucet](https://www.bnbchain.org/en/testnet-faucet). The faucet is a website outside the wallet, so it sees your browser's IP.
+
+Networks with real funds are off. The wallet has not been audited. To use them anyway, start it with `node src/cli.js ui --mainnet`.
+
+### Windows package
+
+`windows/build.sh` builds a ZIP that runs without installing Node.js: extract it and double-click `mixbnb.exe`. The wallet opens in its own window and stops when you close it. That window has a browser profile of its own and can reach only this computer. The ZIP contains this code, its dependencies and `node.exe` signed by the OpenJS Foundation. mixbnb itself is not signed, so Windows may warn about an unknown publisher.
+
+The page uses the [Onest](https://github.com/simpals/onest) typeface under the SIL Open Font License.
 
 ## Routing report
 
@@ -73,13 +82,14 @@ Pin nodes only for this test. A fixed exit makes your sessions linkable, and an 
 | BEP-20 | Token balances and transfers |
 | MegaFuel paymaster | `pm_isSponsorable`, then a transaction with gas price 0 |
 
-Shown live on testnet: a BNB transfer on BSC, a BEP-20 transfer whose fee MegaFuel paid, a move of BNB to opBNB through its bridge, and a BNB transfer on opBNB. See [the routing report](report/ROUTING-REPORT.md) and [the demo video](https://youtu.be/pk6SjeDZen8). The video shows the figures of [the report from 23 December](report/ROUTING-REPORT-2026-12-23.md).
+Shown live on testnet: a BNB transfer on BSC, a BEP-20 transfer whose fee MegaFuel paid, a move of BNB to opBNB through its bridge, and a BNB transfer on opBNB. See [the routing report](report/ROUTING-REPORT.md) and [the demo video](https://youtu.be/pk6SjeDZen8). The video shows an earlier design of the wallet, and the figures of [the report from 23 December](report/ROUTING-REPORT-2026-12-23.md).
 
 ## Limits
 
 - The mixnet hides who is asking. The RPC provider still sees which addresses are asked about, and the chain stays public.
 - The guard covers JavaScript. Native code could avoid it; the project installs none.
 - The Nym client starts with a new identity each time, so every start rejoins the mixnet.
-- One account per wallet. Not audited: use testnet, or small amounts.
+- One address per wallet: from a recovery phrase, the first one. Transfers between your own addresses still link them on the chain.
+- Not audited: use testnet, or small amounts.
 
 MIT licensed.

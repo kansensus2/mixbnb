@@ -1,47 +1,59 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>mixbnb</title><link rel="icon" href="data:,"><link rel="stylesheet" href="/style.css"></head>
+<title>mixbnb</title><link rel="icon" type="image/svg+xml" href="/icon.svg"><link rel="icon" type="image/png" sizes="256x256" href="/icon.png">
+<link rel="preload" href="/onest.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/style.css"></head>
 <body>
-<header><strong>mixbnb</strong><span id="tunnel" class="pill" role="status">Starting</span>
-<button id="exit" class="quiet" disabled>Show exit IP</button><button id="lock" class="quiet" hidden>Lock</button></header>
+<header><img src="/icon.svg" alt="" width="34" height="34"><strong>mixbnb</strong>
+<span id="tunnel" class="status" role="status">Starting</span>
+<button id="lock" class="plain" hidden>Lock</button></header>
+<div id="signal" role="img" aria-label="Recent network requests"></div>
 <main>
-<section id="gate" hidden>
+<section id="gate" class="narrow" hidden>
   <h1 id="gate-title"></h1><p id="gate-text"></p>
-  <form id="gate-form">
-    <label>Password<input id="pw" type="password" minlength="10" required autocomplete="off"></label>
-    <label id="secret-row">Recovery phrase or private key, only to import a wallet<textarea id="secret" rows="2" autocomplete="off" spellcheck="false"></textarea></label>
-    <button id="gate-go"></button>
+  <form id="open-form" hidden>
+    <div id="wallets" role="radiogroup" aria-label="Wallets on this computer"></div>
+    <label>Password<input id="pw" type="password" required autocomplete="off"></label>
+    <button>Unlock</button>
   </form>
+  <form id="new-form" hidden>
+    <label id="secret-row">Recovery phrase or private key<textarea id="secret" rows="3" autocomplete="off" spellcheck="false"></textarea></label>
+    <label>Wallet name<input id="name" maxlength="40" autocomplete="off"></label>
+    <label>New password, at least 10 characters<input id="new-pw" type="password" minlength="10" required autocomplete="off"></label>
+    <button id="new-go"></button>
+  </form>
+  <p class="other"><button id="to-create" class="plain">Create a wallet</button><button id="to-import" class="plain">Import a wallet</button><button id="to-open" class="plain">Back</button></p>
 </section>
-<section id="phrase" hidden><h1>Write down your recovery phrase</h1>
+<section id="phrase" class="narrow" hidden><h1>Write down your recovery phrase</h1>
   <p>It is shown once. Anyone who has it controls the wallet, and nobody can restore it for you.</p>
   <ol id="words"></ol><button id="phrase-ok">I have written it down</button></section>
 <div id="wallet" hidden>
-  <section class="top">
-    <label>Network<select id="network"></select></label>
-    <p class="amount"><span id="native">–</span></p><p id="usd" class="dim"></p>
-    <p class="addr"><code id="address"></code><button id="copy" class="quiet">Copy</button></p>
-    <ul id="tokens"></ul><button id="refresh" class="quiet">Refresh balances</button>
-  </section>
-  <section><h2>Send</h2>
+  <div class="balance">
+    <div id="networks" role="group" aria-label="Network"></div><select id="network" hidden></select>
+    <p class="amount"><span id="native">–</span> <span id="symbol"></span></p><p id="usd"></p>
+    <ul id="tokens"></ul>
+    <div class="addr"><span id="wallet-name"></span><code id="address"></code>
+      <p><button id="copy" class="plain">Copy address</button><button id="refresh" class="plain">Refresh balances</button><button id="switch" class="plain">Switch wallet</button></p></div>
+  </div>
+  <section class="move">
+    <div id="modes" role="group" aria-label="What to do"><button id="mode-send" class="tab" aria-pressed="true">Send</button><button id="mode-bridge" class="tab" aria-pressed="false" hidden></button></div>
     <form id="send">
-      <label>Recipient<input id="to" required autocomplete="off" spellcheck="false" placeholder="0x…"></label>
-      <div class="two"><label>Amount<input id="amount" required inputmode="decimal" autocomplete="off"></label>
+      <label>Recipient<input id="to" class="mono" required autocomplete="off" spellcheck="false" placeholder="0x…"></label>
+      <div class="two"><label>Amount<input id="amount" required inputmode="decimal" autocomplete="off" placeholder="0.00"></label>
       <label>Asset<select id="asset"></select></label></div>
-      <label>Other BEP-20 token address, optional<input id="custom" autocomplete="off" spellcheck="false" placeholder="0x…"></label>
-      <label class="check"><input id="gasless" type="checkbox" checked>Use MegaFuel to pay the fee if it accepts the transfer</label>
+      <details><summary>Send another BEP-20 token</summary><label>Token contract address<input id="custom" class="mono" autocomplete="off" spellcheck="false" placeholder="0x…"></label></details>
+      <label class="check"><input id="gasless" type="checkbox" checked>Let MegaFuel pay the fee if it accepts the transfer</label>
       <button>Review transfer</button>
     </form>
-    <form id="bridge" hidden><h3 id="bridge-title"></h3>
-      <label>Amount<input id="bridge-amount" required inputmode="decimal" autocomplete="off"></label>
+    <form id="bridge" hidden><p id="bridge-text"></p>
+      <label>Amount<input id="bridge-amount" required inputmode="decimal" autocomplete="off" placeholder="0.00"></label>
       <button>Review move</button></form>
-    <div id="review" hidden><h3>Check before you send</h3><dl id="facts"></dl>
-      <button id="confirm">Send</button><button id="cancel" class="quiet">Cancel</button></div>
-    <div id="sent" hidden></div>
+    <div id="review" hidden><h2>Check before you send</h2><dl id="facts"></dl>
+      <p class="pair"><button id="confirm">Send</button><button id="cancel" class="plain">Cancel</button></p></div>
+    <div id="sent" role="status" hidden></div>
   </section>
 </div>
 <p id="error" role="alert"></p>
-<section id="traffic"><h2>Network traffic</h2>
-  <p><b id="n-mix">0</b> over the mixnet · <b id="n-clear">0</b> direct, to join the mixnet · <b id="n-block">0</b> blocked</p>
-  <div class="scroll"><table><thead><tr><th>Time</th><th>Route</th><th>Host</th><th>Content</th><th>Took</th></tr></thead><tbody id="flows"></tbody></table></div></section>
+<section id="traffic"><div class="head"><h2>Network traffic</h2><button id="exit" class="plain" disabled>Show exit IP</button></div>
+  <ul class="totals"><li class="mixnet"><b id="n-mix">0</b> over the mixnet</li><li class="clearnet"><b id="n-clear">0</b> direct, to join the mixnet</li><li class="blocked"><b id="n-block">0</b> blocked</li></ul>
+  <div class="scroll" tabindex="0" role="region" aria-label="Requests"><table><thead><tr><th>Time</th><th>Route</th><th>Host</th><th>Content</th><th>Took</th></tr></thead><tbody id="flows"></tbody></table></div></section>
 </main><script src="/app.js" type="module"></script></body></html>

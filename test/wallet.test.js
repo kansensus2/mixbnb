@@ -39,11 +39,29 @@ test('create, encrypt, lock, unlock', async () => {
   assert.equal(r.mnemonic.split(' ').length, 12);
   const disk = readFileSync(join(process.env.MIXBNB_HOME, 'keystore.json'), 'utf8');
   assert.ok(!disk.includes(r.mnemonic.split(' ').slice(0, 2).join(' ')));
-  await assert.rejects(api('POST', 'create', { password: 'another password' }), /EEXIST/);
-  await api('POST', 'lock', {});
+    await api('POST', 'lock', {});
   await assert.rejects(api('POST', 'balances', { network: 'bsc-testnet' }), /locked/);
-  await assert.rejects(api('POST', 'unlock', { password: 'wrong password' }), /wrong password/);
-  assert.equal((await api('POST', 'unlock', { password: 'correct horse' })).address, address);
+  await assert.rejects(api('POST', 'unlock', { address, password: 'wrong password' }), /wrong password/);
+  assert.equal((await api('POST', 'unlock', { address, password: 'correct horse' })).address, address);
+});
+
+test('several wallets: list, import, duplicates, one address per mixnet session', async () => {
+  const ks = await import('../src/keystore.js');
+  const KEY = '0x' + '11'.repeat(32), PHRASE = 'test test test test test test test test test test test junk';
+  await assert.rejects(ks.createKeystore('another password', 'not a phrase'), /not a valid/);
+  const a = await ks.createKeystore('another password', KEY, 'Second');
+  const b = await ks.createKeystore('third password', PHRASE);
+  assert.equal(b.account.address, '0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266');
+  await assert.rejects(ks.createKeystore('another password', KEY), /already here as "Second"/);
+  await assert.rejects(ks.createKeystore('another password', undefined, 'Second'), /already a wallet named/);
+  assert.deepEqual((await ks.listWallets()).map((w) => w.name), ['Wallet 1', 'Second', 'Wallet 3']);
+  assert.equal((await ks.unlock(a.account.address, 'another password')).address, a.account.address);
+  await assert.rejects(ks.unlock(a.account.address, 'correct horse'), /wrong password/);
+  await api('POST', 'lock', {});
+  await assert.rejects(api('POST', 'unlock', { address: a.account.address, password: 'another password' }), /Restart mixbnb/);
+  await assert.rejects(api('POST', 'create', { password: 'another password' }), /Restart mixbnb/);
+  assert.ok(!JSON.stringify(await api('GET', 'state')).includes('"ct"'));
+  await api('POST', 'unlock', { address, password: 'correct horse' });
 });
 
 test('balances travel in one batched request', async () => {
@@ -94,6 +112,15 @@ test('move to opBNB: goes to the bridge contract, with spare gas, on testnet onl
   const { tx } = F.sent.at(-1);
   assert.deepEqual([tx.to.toLowerCase(), tx.value, tx.gas, tx.data ?? '0x'], ['0x677311fd2ccc511bbc0f581e8d9a07b033d5e840', 10n ** 16n, 450000n, '0x']);
   F.contractGas = 0;
+  await assert.rejects(api('POST', 'quote', { network: 'opbnb-testnet', amount: '0.01', bridge: true }), /testnet only/);
+});
+
+test('networks with real funds are off until enabled', async () => {
+  assert.deepEqual((await api('GET', 'state')).networks.map((n) => n.id), ['bsc-testnet', 'opbnb-testnet']);
+  await assert.rejects(api('POST', 'balances', { network: 'bsc' }), /--mainnet/);
+  await assert.rejects(api('POST', 'quote', { network: 'opbnb', to: TO, amount: '0.1' }), /--mainnet/);
+  (await import('../src/chains.js')).enableMainnet();
+  assert.equal((await api('GET', 'state')).networks.length, 4);
   await assert.rejects(api('POST', 'quote', { network: 'bsc', amount: '0.01', bridge: true }), /testnet only/);
 });
 

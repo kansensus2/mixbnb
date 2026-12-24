@@ -1,11 +1,11 @@
 import { createPublicClient, http, erc20Abi, parseEventLogs, encodeFunctionData, formatUnits, getAddress, isAddress, keccak256, parseUnits, toHex } from 'viem';
-import { NETWORKS, PRICE_URL, ECHO_URLS } from './chains.js';
+import { available, PRICE_URL, ECHO_URLS, NETWORKS } from './chains.js';
 import { via } from './tunnel.js';
 import { rpcFetch } from './rpc.js';
 
 const TIMEOUT = 60_000;
 const clients = new Map();
-export const net = (name) => { const n = Object.hasOwn(NETWORKS, name) && NETWORKS[name]; if (!n) throw new Error('unknown network'); return n; };
+export const net = (name) => { const n = Object.hasOwn(NETWORKS, name) && NETWORKS[name]; if (!n) throw new Error('unknown network'); if (!available().some(([id]) => id === name)) throw new Error('networks with real funds are off, start with --mainnet to use them'); return n; };
 
 export function client(name) {
   if (!clients.has(name)) {
@@ -55,7 +55,7 @@ export async function exitIp(url = ECHO_URLS[0]) {
 async function paymaster(name, method, params) {
   const res = await via(`megafuel:${name}`)(net(name).megafuel, {
     method: 'POST', signal: AbortSignal.timeout(TIMEOUT),
-    headers: { 'content-type': 'application/json', 'user-agent': 'mixbnb/0.1.0' },
+    headers: { 'content-type': 'application/json', 'user-agent': 'mixbnb/0.2.0' },
     body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
   });
   const json = await res.json();

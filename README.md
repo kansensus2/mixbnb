@@ -105,7 +105,7 @@ npm ci
 npm run check
 ```
 
-It makes 20 attempts to leave the process. The first 14 also run without the guard, where all must succeed, so the test proves that it can see a leak. [GitHub runs it](https://github.com/kansensus2/mixbnb/actions/workflows/check.yml) on Windows, Linux and macOS after every push and once a day.
+It makes 20 attempts to leave the process. The first 14 also run without the guard, where all must succeed, so the test proves that it can see a leak. [GitHub runs it](https://github.com/kansensus2/mixbnb/actions/workflows/check.yml) on Windows and Linux after every push and once a day.
 
 ## Limits
 

@@ -55,7 +55,7 @@ export async function exitIp(url = ECHO_URLS[0]) {
 async function paymaster(name, method, params) {
   const res = await via(`megafuel:${name}`)(net(name).megafuel, {
     method: 'POST', signal: AbortSignal.timeout(TIMEOUT),
-    headers: { 'content-type': 'application/json', 'user-agent': 'mixbnb/0.2.0' },
+    headers: { 'content-type': 'application/json', 'user-agent': 'mixbnb/0.3.0' },
     body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
   });
   const json = await res.json();

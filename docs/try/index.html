@@ -42,11 +42,11 @@
 <p id="escape-note" class="note" role="status"></p>
 </section>
 <section>
-<h2>Send a real transaction</h2>
-<p>The page makes a throwaway key and sends 0 test USDT to itself on BSC testnet. MegaFuel, the BNB Chain paymaster, pays the fee.</p>
-<button id="send" data-needs-mixnet disabled>Send it</button>
-<p id="tx" class="note" role="status"></p>
-<p id="sent" hidden><code id="hash"></code> <a id="explorer" target="_blank" rel="noreferrer">Open on BscScan</a> <span class="note">That site sees your own address.</span></p>
+<h2>Check a real transaction</h2>
+<label>Transaction on BSC testnet <input id="hash" class="mono" spellcheck="false" autocomplete="off" value="0x0dfbadffa99623685934e1bbb6f97d9a651702d92992d1fc3fd1fa3694abc6e9"></label>
+<p>This one was sent from the mixbnb wallet over the mixnet. MegaFuel, the BNB Chain paymaster, paid its fee.</p>
+<button id="receipt" class="plain" data-needs-mixnet disabled>Read the receipt</button>
+<p id="tx" class="note lines" role="status"></p>
 </section>
 </div>
 <section>
@@ -57,7 +57,7 @@
 <div class="intro small">
 <h2>What this page does not prove</h2>
 <p>The Nym directory, your entry gateway and the host of this page see your address, but not what you ask BNB Chain. The BNB Chain node sees which address you ask about, but not who asks. The browser enforces the rule for requests; a page cannot switch off WebRTC or links that you open yourself. To watch the traffic yourself, open your browser's network tools before you connect.</p>
-<p>This is a demo of the routing. The wallet is a separate program with stricter protection: <a href="../">read about it and download it</a>.</p>
+<p>This is a demo of the routing and it cannot send coins. The wallet is a separate program with stricter protection: <a href="../">read about it and download it</a>.</p>
 </div>
 </main>
 <script type="module" src="app.js"></script>

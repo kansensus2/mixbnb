@@ -1,8 +1,8 @@
 1 ICON "mixbnb.ico"
 1 24 "mixbnb.manifest"
 1 VERSIONINFO
-FILEVERSION 0,2,0,0
-PRODUCTVERSION 0,2,0,0
+FILEVERSION 0,3,0,0
+PRODUCTVERSION 0,3,0,0
 FILEOS 0x40004
 FILETYPE 0x1
 BEGIN
@@ -13,8 +13,8 @@ BEGIN
       VALUE "FileDescription", "mixbnb wallet"
       VALUE "ProductName", "mixbnb"
       VALUE "CompanyName", "mixbnb project"
-      VALUE "FileVersion", "0.2.0"
-      VALUE "ProductVersion", "0.2.0"
+      VALUE "FileVersion", "0.3.0"
+      VALUE "ProductVersion", "0.3.0"
       VALUE "OriginalFilename", "mixbnb.exe"
       VALUE "LegalCopyright", "MIT License"
     END

@@ -145,12 +145,33 @@ var errorConfig, BaseError, init_base = __esm({
 });
 
 // node_modules/viem/_esm/errors/abi.js
-var AbiEncodingArrayLengthMismatchError, AbiEncodingBytesSizeMismatchError, AbiEncodingLengthMismatchError, AbiFunctionNotFoundError, AbiItemAmbiguityError, BytesSizeMismatchError, InvalidAbiEncodingTypeError, InvalidArrayError, InvalidDefinitionTypeError, init_abi = __esm({
+var AbiDecodingDataSizeTooSmallError, AbiDecodingZeroDataError, AbiEncodingArrayLengthMismatchError, AbiEncodingBytesSizeMismatchError, AbiEncodingLengthMismatchError, AbiEventSignatureEmptyTopicsError, AbiEventSignatureNotFoundError, DecodeLogDataMismatch, DecodeLogTopicsMismatch, InvalidAbiEncodingTypeError, InvalidAbiDecodingTypeError, InvalidArrayError, InvalidDefinitionTypeError, init_abi = __esm({
   "node_modules/viem/_esm/errors/abi.js"() {
     init_formatAbiItem2();
     init_size();
     init_base();
-    AbiEncodingArrayLengthMismatchError = class extends BaseError {
+    AbiDecodingDataSizeTooSmallError = class extends BaseError {
+      data;
+      params;
+      size;
+      constructor({ data, params, size: size2 }) {
+        super([`Data size of ${size2} bytes is too small for given parameters.`].join(`
+`), {
+          metaMessages: [
+            `Params: (${formatAbiParams(params, { includeName: !0 })})`,
+            `Data:   ${data} (${size2} bytes)`
+          ],
+          name: "AbiDecodingDataSizeTooSmallError"
+        }), this.data = data, this.params = params, this.size = size2;
+      }
+    }, AbiDecodingZeroDataError = class extends BaseError {
+      constructor({ cause } = {}) {
+        super('Cannot decode zero data ("0x") with ABI parameters.', {
+          name: "AbiDecodingZeroDataError",
+          cause
+        });
+      }
+    }, AbiEncodingArrayLengthMismatchError = class extends BaseError {
       constructor({ expectedLength, givenLength, type }) {
         super([
           `ABI encoding array length mismatch for type ${type}.`,
@@ -172,35 +193,49 @@ var AbiEncodingArrayLengthMismatchError, AbiEncodingBytesSizeMismatchError, AbiE
         ].join(`
 `), { name: "AbiEncodingLengthMismatchError" });
       }
-    }, AbiFunctionNotFoundError = class extends BaseError {
-      constructor(functionName, { docsPath: docsPath2 } = {}) {
+    }, AbiEventSignatureEmptyTopicsError = class extends BaseError {
+      constructor({ docsPath: docsPath2 }) {
+        super("Cannot extract event signature from empty topics.", {
+          docsPath: docsPath2,
+          name: "AbiEventSignatureEmptyTopicsError"
+        });
+      }
+    }, AbiEventSignatureNotFoundError = class extends BaseError {
+      constructor(signature, { docsPath: docsPath2 }) {
         super([
-          `Function ${functionName ? `"${functionName}" ` : ""}not found on ABI.`,
-          "Make sure you are using the correct ABI and that the function exists on it."
+          `Encoded event signature "${signature}" not found on ABI.`,
+          "Make sure you are using the correct ABI and that the event exists on it.",
+          `You can look up the signature here: https://4byte.sourcify.dev/?q=${signature}.`
         ].join(`
 `), {
           docsPath: docsPath2,
-          name: "AbiFunctionNotFoundError"
+          name: "AbiEventSignatureNotFoundError"
         });
       }
-    }, AbiItemAmbiguityError = class extends BaseError {
-      constructor(x, y) {
-        super("Found ambiguous types in overloaded ABI items.", {
+    }, DecodeLogDataMismatch = class extends BaseError {
+      abiItem;
+      data;
+      params;
+      size;
+      constructor({ abiItem, data, params, size: size2 }) {
+        super([
+          `Data size of ${size2} bytes is too small for non-indexed event parameters.`
+        ].join(`
+`), {
           metaMessages: [
-            `\`${x.type}\` in \`${formatAbiItem2(x.abiItem)}\`, and`,
-            `\`${y.type}\` in \`${formatAbiItem2(y.abiItem)}\``,
-            "",
-            "These types encode differently and cannot be distinguished at runtime.",
-            "Remove one of the ambiguous items in the ABI."
+            `Params: (${formatAbiParams(params, { includeName: !0 })})`,
+            `Data:   ${data} (${size2} bytes)`
           ],
-          name: "AbiItemAmbiguityError"
-        });
+          name: "DecodeLogDataMismatch"
+        }), this.abiItem = abiItem, this.data = data, this.params = params, this.size = size2;
       }
-    }, BytesSizeMismatchError = class extends BaseError {
-      constructor({ expectedSize, givenSize }) {
-        super(`Expected bytes${expectedSize}, got bytes${givenSize}.`, {
-          name: "BytesSizeMismatchError"
-        });
+    }, DecodeLogTopicsMismatch = class extends BaseError {
+      abiItem;
+      constructor({ abiItem, param }) {
+        super([
+          `Expected a topic for indexed event parameter${param.name ? ` "${param.name}"` : ""} on event "${formatAbiItem2(abiItem, { includeName: !0 })}".`
+        ].join(`
+`), { name: "DecodeLogTopicsMismatch" }), this.abiItem = abiItem;
       }
     }, InvalidAbiEncodingTypeError = class extends BaseError {
       constructor(type, { docsPath: docsPath2 }) {
@@ -209,6 +244,14 @@ var AbiEncodingArrayLengthMismatchError, AbiEncodingBytesSizeMismatchError, AbiE
           "Please provide a valid ABI type."
         ].join(`
 `), { docsPath: docsPath2, name: "InvalidAbiEncodingTypeError" });
+      }
+    }, InvalidAbiDecodingTypeError = class extends BaseError {
+      constructor(type, { docsPath: docsPath2 }) {
+        super([
+          `Type "${type}" is not a valid decoding type.`,
+          "Please provide a valid ABI type."
+        ].join(`
+`), { docsPath: docsPath2, name: "InvalidAbiDecodingTypeError" });
       }
     }, InvalidArrayError = class extends BaseError {
       constructor(value) {
@@ -239,14 +282,10 @@ var init_isHex = __esm({
 });
 
 // node_modules/viem/_esm/errors/data.js
-var SliceOffsetOutOfBoundsError, SizeExceedsPaddingSizeError, init_data = __esm({
+var SizeExceedsPaddingSizeError, init_data = __esm({
   "node_modules/viem/_esm/errors/data.js"() {
     init_base();
-    SliceOffsetOutOfBoundsError = class extends BaseError {
-      constructor({ offset, position, size: size2 }) {
-        super(`Slice ${position === "start" ? "starting" : "ending"} at offset "${offset}" is out-of-bounds (size: ${size2}).`, { name: "SliceOffsetOutOfBoundsError" });
-      }
-    }, SizeExceedsPaddingSizeError = class extends BaseError {
+    SizeExceedsPaddingSizeError = class extends BaseError {
       constructor({ size: size2, targetSize, type }) {
         super(`${type.charAt(0).toUpperCase()}${type.slice(1).toLowerCase()} size (${size2}) exceeds padding size (${targetSize}).`, { name: "SizeExceedsPaddingSizeError" });
       }
@@ -295,12 +334,18 @@ var init_pad = __esm({
 });
 
 // node_modules/viem/_esm/errors/encoding.js
-var IntegerOutOfRangeError, SizeOverflowError, init_encoding = __esm({
+var IntegerOutOfRangeError, InvalidBytesBooleanError, SizeOverflowError, init_encoding = __esm({
   "node_modules/viem/_esm/errors/encoding.js"() {
     init_base();
     IntegerOutOfRangeError = class extends BaseError {
       constructor({ max, min, signed, size: size2, value }) {
         super(`Number "${value}" is not in safe ${size2 ? `${size2 * 8}-bit ${signed ? "signed" : "unsigned"} ` : ""}integer range ${max ? `(${min} to ${max})` : `(above ${min})`}`, { name: "IntegerOutOfRangeError" });
+      }
+    }, InvalidBytesBooleanError = class extends BaseError {
+      constructor(bytes) {
+        super(`Bytes value "${bytes}" is not a valid boolean. The bytes array must contain a single byte of either a 0 or 1 value.`, {
+          name: "InvalidBytesBooleanError"
+        });
       }
     }, SizeOverflowError = class extends BaseError {
       constructor({ givenSize, maxSize }) {
@@ -565,13 +610,6 @@ var U32_MASK64, _32n, rotlSH, rotlSL, rotlBH, rotlBL, init_u64 = __esm({
   }
 });
 
-// node_modules/@noble/hashes/esm/crypto.js
-var crypto2, init_crypto = __esm({
-  "node_modules/@noble/hashes/esm/crypto.js"() {
-    crypto2 = typeof globalThis == "object" && "crypto" in globalThis ? globalThis.crypto : void 0;
-  }
-});
-
 // node_modules/@noble/hashes/esm/utils.js
 function isBytes(a) {
   return a instanceof Uint8Array || ArrayBuffer.isView(a) && a.constructor.name === "Uint8Array";
@@ -585,11 +623,6 @@ function abytes(b, ...lengths) {
     throw new Error("Uint8Array expected");
   if (lengths.length > 0 && !lengths.includes(b.length))
     throw new Error("Uint8Array expected of length " + lengths + ", got length=" + b.length);
-}
-function ahash(h) {
-  if (typeof h != "function" || typeof h.create != "function")
-    throw new Error("Hash should be wrapped by utils.createHasher");
-  anumber(h.outputLen), anumber(h.blockLen);
 }
 function aexists(instance, checkFinished = !0) {
   if (instance.destroyed)
@@ -610,12 +643,6 @@ function clean(...arrays) {
   for (let i = 0; i < arrays.length; i++)
     arrays[i].fill(0);
 }
-function createView(arr) {
-  return new DataView(arr.buffer, arr.byteOffset, arr.byteLength);
-}
-function rotr(word2, shift) {
-  return word2 << 32 - shift | word2 >>> shift;
-}
 function byteSwap(word2) {
   return word2 << 24 & 4278190080 | word2 << 8 & 16711680 | word2 >>> 8 & 65280 | word2 >>> 24 & 255;
 }
@@ -632,33 +659,12 @@ function utf8ToBytes(str) {
 function toBytes2(data) {
   return typeof data == "string" && (data = utf8ToBytes(data)), abytes(data), data;
 }
-function concatBytes(...arrays) {
-  let sum = 0;
-  for (let i = 0; i < arrays.length; i++) {
-    let a = arrays[i];
-    abytes(a), sum += a.length;
-  }
-  let res = new Uint8Array(sum);
-  for (let i = 0, pad2 = 0; i < arrays.length; i++) {
-    let a = arrays[i];
-    res.set(a, pad2), pad2 += a.length;
-  }
-  return res;
-}
 function createHasher(hashCons) {
   let hashC = (msg) => hashCons().update(toBytes2(msg)).digest(), tmp = hashCons();
   return hashC.outputLen = tmp.outputLen, hashC.blockLen = tmp.blockLen, hashC.create = () => hashCons(), hashC;
 }
-function randomBytes(bytesLength = 32) {
-  if (crypto2 && typeof crypto2.getRandomValues == "function")
-    return crypto2.getRandomValues(new Uint8Array(bytesLength));
-  if (crypto2 && typeof crypto2.randomBytes == "function")
-    return Uint8Array.from(crypto2.randomBytes(bytesLength));
-  throw new Error("crypto.getRandomValues must be defined");
-}
 var isLE, swap32IfBE, Hash, init_utils = __esm({
   "node_modules/@noble/hashes/esm/utils.js"() {
-    init_crypto();
     isLE = new Uint8Array(new Uint32Array([287454020]).buffer)[0] === 68;
     swap32IfBE = isLE ? (u) => u : byteSwap32;
     Hash = class {
@@ -978,18 +984,6 @@ var addressRegex, isAddressCache, init_isAddress = __esm({
 });
 
 // node_modules/viem/_esm/utils/data/concat.js
-function concat(values) {
-  return typeof values[0] == "string" ? concatHex(values) : concatBytes2(values);
-}
-function concatBytes2(values) {
-  let length = 0;
-  for (let arr of values)
-    length += arr.length;
-  let result = new Uint8Array(length), offset = 0;
-  for (let arr of values)
-    result.set(arr, offset), offset += arr.length;
-  return result;
-}
 function concatHex(values) {
   let result = "";
   for (let value of values)
@@ -1002,9 +996,9 @@ var init_concat = __esm({
 });
 
 // node_modules/viem/_esm/utils/regex.js
-var bytesRegex, integerRegex, init_regex2 = __esm({
+var arrayRegex, bytesRegex, integerRegex, init_regex2 = __esm({
   "node_modules/viem/_esm/utils/regex.js"() {
-    bytesRegex = /^bytes([1-9]|1[0-9]|2[0-9]|3[0-2])?$/, integerRegex = /^(u?int)(8|16|24|32|40|48|56|64|72|80|88|96|104|112|120|128|136|144|152|160|168|176|184|192|200|208|216|224|232|240|248|256)?$/;
+    arrayRegex = /^(.*)\[([0-9]*)\]$/, bytesRegex = /^bytes([1-9]|1[0-9]|2[0-9]|3[0-2])?$/, integerRegex = /^(u?int)(8|16|24|32|40|48|56|64|72|80|88|96|104|112|120|128|136|144|152|160|168|176|184|192|200|208|216|224|232|240|248|256)?$/;
   }
 });
 
@@ -1217,135 +1211,7 @@ var zeros, integerBounds, init_encodeAbiParameters = __esm({
   }
 });
 
-// node_modules/viem/_esm/utils/data/slice.js
-function slice(value, start, end, { strict } = {}) {
-  return isHex(value, { strict: !1 }) ? sliceHex(value, start, end, {
-    strict
-  }) : sliceBytes(value, start, end, {
-    strict
-  });
-}
-function assertStartOffset(value, start) {
-  if (typeof start == "number" && start > 0 && start > size(value) - 1)
-    throw new SliceOffsetOutOfBoundsError({
-      offset: start,
-      position: "start",
-      size: size(value)
-    });
-}
-function assertEndOffset(value, start, end) {
-  if (typeof end == "number" && (start === void 0 ? end > size(value) : size(value) !== end - start))
-    throw new SliceOffsetOutOfBoundsError({
-      offset: end,
-      position: "end",
-      size: size(value)
-    });
-}
-function sliceBytes(value_, start, end, { strict } = {}) {
-  assertStartOffset(value_, start);
-  let value = value_.slice(start, end);
-  return strict && assertEndOffset(value, start, end), value;
-}
-function sliceHex(value_, start, end, { strict } = {}) {
-  assertStartOffset(value_, start);
-  let value = `0x${(value_.startsWith("0x") ? value_.slice(2) : value_.replace("0x", "")).slice((start ?? 0) * 2, (end ?? value_.length) * 2)}`;
-  return strict && assertEndOffset(value, start, end), value;
-}
-var init_slice = __esm({
-  "node_modules/viem/_esm/utils/data/slice.js"() {
-    init_data();
-    init_isHex();
-    init_size();
-  }
-});
-
-// node_modules/viem/_esm/utils/hash/toFunctionSelector.js
-var toFunctionSelector, init_toFunctionSelector = __esm({
-  "node_modules/viem/_esm/utils/hash/toFunctionSelector.js"() {
-    init_slice();
-    init_toSignatureHash();
-    toFunctionSelector = (fn) => slice(toSignatureHash(fn), 0, 4);
-  }
-});
-
-// node_modules/viem/_esm/utils/abi/internal/selectorIndex.js
-function getSelectorIndex(abi, cache, toSelector2) {
-  let cached = cache.get(abi);
-  if (cached && cached.abi.length === abi.length && cached.abi.every((item, i) => item === abi[i]))
-    return cached.items;
-  let items = (() => {
-    try {
-      let items2 = /* @__PURE__ */ new Map();
-      for (let item of abi) {
-        let selector = toSelector2(item);
-        if (!selector)
-          continue;
-        let list = items2.get(selector);
-        list ? list.push(item) : items2.set(selector, [item]);
-      }
-      return items2;
-    } catch {
-      return;
-    }
-  })();
-  return cache.set(abi, { abi: [...abi], items }), items;
-}
-var init_selectorIndex = __esm({
-  "node_modules/viem/_esm/utils/abi/internal/selectorIndex.js"() {
-  }
-});
-
 // node_modules/viem/_esm/utils/abi/getAbiItem.js
-function getAbiItem(parameters) {
-  let { abi, args = [], name } = parameters, selector = isHex(name, { strict: !1 }) ? name.toLowerCase() : void 0, abiItems = (() => {
-    if (!selector)
-      return abi.filter((abiItem) => "name" in abiItem && abiItem.name === name);
-    let index = getSelectorIndex(abi, itemsCache, toSelector);
-    return index ? index.get(selector) ?? [] : abi.filter((abiItem) => toSelector(abiItem) === selector);
-  })();
-  if (abiItems.length === 0)
-    return;
-  if (abiItems.length === 1)
-    return abiItems[0];
-  let matchedAbiItem;
-  for (let abiItem of abiItems) {
-    if (!("inputs" in abiItem))
-      continue;
-    if (!args || args.length === 0) {
-      if (!abiItem.inputs || abiItem.inputs.length === 0)
-        return abiItem;
-      continue;
-    }
-    if (!abiItem.inputs || abiItem.inputs.length === 0 || abiItem.inputs.length !== args.length)
-      continue;
-    if (args.every((arg, index) => {
-      let abiParameter = "inputs" in abiItem && abiItem.inputs[index];
-      return abiParameter ? isArgOfType(arg, abiParameter) : !1;
-    })) {
-      if (matchedAbiItem && "inputs" in matchedAbiItem && matchedAbiItem.inputs) {
-        let ambiguousTypes = getAmbiguousTypes(abiItem.inputs, matchedAbiItem.inputs, args);
-        if (ambiguousTypes)
-          throw new AbiItemAmbiguityError({
-            abiItem,
-            type: ambiguousTypes[0]
-          }, {
-            abiItem: matchedAbiItem,
-            type: ambiguousTypes[1]
-          });
-        if (matchedAbiItem.inputs.every((input, i) => fitsKeys(args[i], input)) && !abiItem.inputs.every((input, i) => fitsKeys(args[i], input)))
-          continue;
-      }
-      matchedAbiItem = abiItem;
-    }
-  }
-  return matchedAbiItem || abiItems[0];
-}
-function toSelector(abiItem) {
-  if (abiItem.type === "function")
-    return toFunctionSelector(abiItem);
-  if (abiItem.type === "event")
-    return toEventSelector(abiItem);
-}
 function isArgOfType(arg, abiParameter) {
   let argType = typeof arg, abiParameterType = abiParameter.type;
   switch (abiParameterType) {
@@ -1381,106 +1247,15 @@ function isArgOfType(arg, abiParameter) {
     }
   }
 }
-function getAmbiguousTypes(sourceParameters, targetParameters, args) {
-  for (let parameterIndex in sourceParameters) {
-    let sourceParameter = sourceParameters[parameterIndex], targetParameter = targetParameters[parameterIndex];
-    if (!targetParameter)
-      continue;
-    if (sourceParameter.type === "tuple" && targetParameter.type === "tuple" && "components" in sourceParameter && "components" in targetParameter) {
-      let value2 = args[parameterIndex], types2 = getAmbiguousTypes(sourceParameter.components, targetParameter.components, sourceParameter.components.map((component, index) => getComponentValue(value2, component, index)));
-      if (types2)
-        return types2;
-      continue;
-    }
-    let sourceArray = getArrayComponents(sourceParameter.type), targetArray = getArrayComponents(targetParameter.type);
-    if (sourceArray && targetArray) {
-      let types2 = getAmbiguousTypes([{ ...sourceParameter, type: sourceArray[1] }], [{ ...targetParameter, type: targetArray[1] }], [args[parameterIndex]?.[0]]);
-      if (types2)
-        return types2;
-      if (sourceArray[1] === targetArray[1] && sourceParameter.type !== targetParameter.type)
-        return [sourceParameter.type, targetParameter.type];
-      continue;
-    }
-    let types = [sourceParameter.type, targetParameter.type], value = args[parameterIndex];
-    if (types.includes("address") && (types.includes("string") || types.includes("bytes")) ? value === void 0 || isAddress(value, { strict: !1 }) : sourceParameter.type !== targetParameter.type)
-      return types;
-  }
-}
-function fitsKeys(arg, abiParameter) {
-  if (typeof arg != "object" || arg === null)
-    return !0;
-  let arrayComponents = getArrayComponents(abiParameter.type);
-  if (arrayComponents)
-    return arg.every((x) => fitsKeys(x, {
-      ...abiParameter,
-      type: arrayComponents[1]
-    }));
-  if (!("components" in abiParameter))
-    return !0;
-  let { components } = abiParameter;
-  return !Array.isArray(arg) && Object.keys(arg).some((key) => !components.some((x) => x.name === key)) ? !1 : components.every((component, index) => fitsKeys(getComponentValue(arg, component, index), component));
-}
 function getComponentValue(arg, component, index) {
   return Array.isArray(arg) ? arg[index] : arg?.[component.name];
 }
-var itemsCache, init_getAbiItem = __esm({
+var init_getAbiItem = __esm({
   "node_modules/viem/_esm/utils/abi/getAbiItem.js"() {
-    init_abi();
     init_isHex();
     init_isAddress();
     init_size();
-    init_toEventSelector();
-    init_toFunctionSelector();
     init_encodeAbiParameters();
-    init_selectorIndex();
-    itemsCache = /* @__PURE__ */ new WeakMap();
-  }
-});
-
-// node_modules/viem/_esm/utils/abi/prepareEncodeFunctionData.js
-function prepareEncodeFunctionData(parameters) {
-  let { abi, args, functionName } = parameters, abiItem = abi[0];
-  if (functionName) {
-    let item = getAbiItem({
-      abi,
-      args,
-      name: functionName
-    });
-    if (!item)
-      throw new AbiFunctionNotFoundError(functionName, { docsPath });
-    abiItem = item;
-  }
-  if (abiItem.type !== "function")
-    throw new AbiFunctionNotFoundError(void 0, { docsPath });
-  let signature = formatAbiItem2(abiItem), selector = selectors.get(signature);
-  return selector || (selector = toFunctionSelector(signature), selectors.set(signature, selector)), {
-    abi: [abiItem],
-    functionName: selector
-  };
-}
-var docsPath, selectors, init_prepareEncodeFunctionData = __esm({
-  "node_modules/viem/_esm/utils/abi/prepareEncodeFunctionData.js"() {
-    init_abi();
-    init_toFunctionSelector();
-    init_lru();
-    init_formatAbiItem2();
-    init_getAbiItem();
-    docsPath = "/docs/contract/encodeFunctionData", selectors = /* @__PURE__ */ new LruMap(1024);
-  }
-});
-
-// node_modules/viem/_esm/utils/abi/encodeFunctionData.js
-function encodeFunctionData(parameters) {
-  let { args } = parameters, { abi, functionName } = parameters.abi.length === 1 && parameters.functionName?.startsWith("0x") ? parameters : prepareEncodeFunctionData(parameters), abiItem = abi[0], signature = functionName;
-  if (!("inputs" in abiItem && abiItem.inputs))
-    return signature;
-  let data = encodeAbiParameters(abiItem.inputs, args ?? []);
-  return `${signature}${data.slice(2)}`;
-}
-var init_encodeFunctionData = __esm({
-  "node_modules/viem/_esm/utils/abi/encodeFunctionData.js"() {
-    init_encodeAbiParameters();
-    init_prepareEncodeFunctionData();
   }
 });
 
@@ -1645,21 +1420,230 @@ var staticCursor, init_cursor2 = __esm({
   }
 });
 
-// node_modules/viem/_esm/utils/stringify.js
-var stringify, init_stringify = __esm({
-  "node_modules/viem/_esm/utils/stringify.js"() {
-    stringify = (value, replacer, space) => {
-      let allowed = Array.isArray(replacer) ? new Set(replacer.map(String)) : void 0, root = !0;
-      return JSON.stringify(value, function(key, value_) {
-        if (allowed) {
-          if (root)
-            root = !1;
-          else if (!Array.isArray(this) && !allowed.has(key))
-            return;
-        }
-        let value2 = typeof value_ == "bigint" ? value_.toString() : value_;
-        return typeof replacer == "function" ? replacer.call(this, key, value2) : value2;
-      }, space);
+// node_modules/viem/_esm/utils/encoding/fromBytes.js
+function bytesToBool(bytes_, opts = {}) {
+  let bytes = bytes_;
+  if (typeof opts.size < "u" && (assertSize(bytes, { size: opts.size }), bytes = trim(bytes)), bytes.length > 1 || bytes[0] > 1)
+    throw new InvalidBytesBooleanError(bytes);
+  return !!bytes[0];
+}
+function bytesToNumber(bytes, opts = {}) {
+  if (typeof opts.size < "u" && assertSize(bytes, { size: opts.size }), !opts.signed && bytes.length > 0) {
+    let i = 0;
+    for (; i < bytes.length && bytes[i] === 0; )
+      i++;
+    if (bytes.length - i <= 6) {
+      let value = 0;
+      for (; i < bytes.length; i++)
+        value = value * 256 + bytes[i];
+      return value;
+    }
+  }
+  let hex = bytesToHex(bytes);
+  return hexToNumber(hex, opts);
+}
+var init_fromBytes = __esm({
+  "node_modules/viem/_esm/utils/encoding/fromBytes.js"() {
+    init_encoding();
+    init_trim();
+    init_fromHex();
+    init_toHex();
+  }
+});
+
+// node_modules/viem/_esm/utils/abi/decodeAbiParameters.js
+function decodeAbiParameters(params, data) {
+  let bytes = typeof data == "string" ? hexToBytes(data) : data, cursor = createCursor(bytes);
+  if (size(bytes) === 0 && params.length > 0)
+    throw new AbiDecodingZeroDataError();
+  if (size(data) && size(data) < 32)
+    throw new AbiDecodingDataSizeTooSmallError({
+      data: typeof data == "string" ? data : bytesToHex(data),
+      params,
+      size: size(data)
+    });
+  let budget = { limit: bytes.length * 32, used: 0 }, consumed = 0, values = [];
+  for (let i = 0; i < params.length; ++i) {
+    let param = compile2(params[i]);
+    cursor.position = consumed, values.push(decodeParameter(cursor, param, budget, 0)), consumed += lastSize;
+  }
+  return values;
+}
+function compile2(param) {
+  let compiled = {
+    dynamic: !1,
+    kind: "invalid",
+    param,
+    child: void 0,
+    length: null,
+    components: void 0,
+    unnamed: !1,
+    size: 0,
+    signed: !1
+  };
+  if (typeof param != "object" || param === null)
+    return compiled;
+  let { type } = param;
+  if (typeof type != "string")
+    return compiled;
+  let arrayComponents = getArrayComponents(type);
+  if (arrayComponents) {
+    let [length, innerType] = arrayComponents;
+    return compiled.kind = "array", compiled.length = length, compiled.child = compile2({ ...param, type: innerType }), compiled.dynamic = length === null || compiled.child.dynamic, compiled;
+  }
+  if (type === "tuple") {
+    compiled.kind = "tuple";
+    let { components } = param;
+    return !Array.isArray(components) || !components.every((component) => typeof component == "object") || (compiled.components = components.map(compile2), compiled.unnamed = components.length === 0 || components.some(({ name }) => !name), compiled.dynamic = compiled.components.some(({ dynamic }) => dynamic)), compiled;
+  }
+  if (type === "address")
+    compiled.kind = "address";
+  else if (type === "bool")
+    compiled.kind = "bool";
+  else if (type.startsWith("bytes")) {
+    let [_, size2] = type.split("bytes");
+    size2 ? (compiled.kind = "fixedBytes", compiled.size = Number.parseInt(size2, 10)) : (compiled.kind = "bytes", compiled.dynamic = type === "bytes");
+  } else type.startsWith("uint") || type.startsWith("int") ? (compiled.kind = "number", compiled.signed = type.startsWith("int"), compiled.size = Number.parseInt(type.split("int")[1] || "256", 10)) : type === "string" && (compiled.kind = "string", compiled.dynamic = !0);
+  return compiled;
+}
+function decodeParameter(cursor, param, budget, staticPosition) {
+  switch (lastSize = 32, param.kind) {
+    case "address":
+      return decodeAddress(cursor);
+    case "array":
+      return decodeArray(cursor, param, budget, staticPosition);
+    case "bool":
+      return decodeBool(cursor);
+    case "bytes":
+      return decodeBytes(cursor, budget, staticPosition);
+    case "fixedBytes":
+      return bytesToHex(cursor.readBytes(param.size, 32));
+    case "number":
+      return decodeNumber(cursor, param);
+    case "string":
+      return decodeString(cursor, budget, staticPosition);
+    case "tuple":
+      return decodeTuple(cursor, param, budget, staticPosition);
+  }
+  let type = param.param.type;
+  throw getArrayComponents(type), new InvalidAbiDecodingTypeError(type, {
+    docsPath: "/docs/contract/decodeAbiParameters"
+  });
+}
+function readNumber(cursor) {
+  return wordToNumber(cursor.readBytes(32));
+}
+function wordToNumber(word2, signed) {
+  let high = 0;
+  for (let i = 0; i < 25; i++)
+    high |= word2[i];
+  return high === 0 && word2[25] < 32 ? (word2[25] << 16 | word2[26] << 8 | word2[27]) * 4294967296 + ((word2[28] << 24 | word2[29] << 16 | word2[30] << 8 | word2[31]) >>> 0) : bytesToNumber(word2, { signed });
+}
+function decodeAddress(cursor) {
+  let value = cursor.readBytes(32);
+  return checksumAddress(bytesToHex(value.subarray(12)));
+}
+function decodeArray(cursor, param, budget, staticPosition) {
+  let child = param.child;
+  if (param.length === null) {
+    let offset = readNumber(cursor), start = staticPosition + offset, startOfData = start + 32;
+    cursor.setPosition(start);
+    let length = readNumber(cursor), consumed2 = 0, value2 = [];
+    for (let i = 0; i < length; ++i)
+      cursor.setPosition(startOfData + (child.dynamic ? i * 32 : consumed2)), value2.push(decodeParameter(cursor, child, budget, startOfData)), consumed2 += lastSize, lastSize === 0 && (cursor.assertReadLimit(), cursor._touch());
+    return cursor.setPosition(staticPosition + 32), lastSize = 32, value2;
+  }
+  if (child.dynamic) {
+    let offset = readNumber(cursor), start = staticPosition + offset, value2 = [];
+    for (let i = 0; i < param.length; ++i)
+      cursor.setPosition(start + i * 32), value2.push(decodeParameter(cursor, child, budget, start));
+    return cursor.setPosition(staticPosition + 32), lastSize = 32, value2;
+  }
+  let consumed = 0, value = [];
+  for (let i = 0; i < param.length; ++i)
+    value.push(decodeParameter(cursor, child, budget, staticPosition + consumed)), consumed += lastSize, lastSize === 0 && (cursor.assertReadLimit(), cursor._touch());
+  return lastSize = consumed, value;
+}
+function decodeBool(cursor) {
+  let value = cursor.readBytes(32), high = 0;
+  for (let i = 0; i < 31; i++)
+    high |= value[i];
+  return high === 0 && value[31] <= 1 ? value[31] === 1 : bytesToBool(value, { size: 32 });
+}
+function decodeBytes(cursor, budget, staticPosition) {
+  let offset = readNumber(cursor);
+  cursor.setPosition(staticPosition + offset);
+  let length = readNumber(cursor);
+  if (length === 0)
+    return cursor.setPosition(staticPosition + 32), "0x";
+  let data = cursor.readBytes(length);
+  if (budget.used += length, budget.used > budget.limit)
+    throw new AbiDecodingSizeLimitExceededError({ limit: budget.limit });
+  return cursor.setPosition(staticPosition + 32), bytesToHex(data);
+}
+function decodeNumber(cursor, param) {
+  let { signed, size: size2 } = param, position = cursor.position, value = cursor.readBytes(32);
+  if (!(size2 > 48))
+    return wordToNumber(value, signed);
+  let view = cursor.dataView, result = view.getBigUint64(position) << 192n | view.getBigUint64(position + 8) << 128n | view.getBigUint64(position + 16) << 64n | view.getBigUint64(position + 24);
+  return signed && value[0] >= 128 ? result - (1n << 256n) : result;
+}
+function decodeTuple(cursor, param, budget, staticPosition) {
+  let { components, unnamed } = param;
+  if (!components)
+    throw readComponents(param.param), new InvalidAbiDecodingTypeError(param.param.type, {
+      docsPath: "/docs/contract/decodeAbiParameters"
+    });
+  let value = unnamed ? [] : {}, consumed = 0;
+  if (param.dynamic) {
+    let offset = readNumber(cursor), start = staticPosition + offset;
+    for (let i = 0; i < components.length; ++i) {
+      let component = components[i];
+      cursor.setPosition(start + consumed);
+      let data = decodeParameter(cursor, component, budget, start);
+      consumed += lastSize, value[unnamed ? i : component.param.name] = data;
+    }
+    return cursor.setPosition(staticPosition + 32), lastSize = 32, value;
+  }
+  for (let i = 0; i < components.length; ++i) {
+    let component = components[i], data = decodeParameter(cursor, component, budget, staticPosition);
+    value[unnamed ? i : component.param.name] = data, consumed += lastSize;
+  }
+  return lastSize = consumed, value;
+}
+function readComponents(param) {
+  return param.components.length === 0 || param.components.some(({ name }) => !name);
+}
+function decodeString(cursor, budget, staticPosition) {
+  let offset = readNumber(cursor), start = staticPosition + offset;
+  cursor.setPosition(start);
+  let length = readNumber(cursor);
+  if (length === 0)
+    return cursor.setPosition(staticPosition + 32), "";
+  let data = cursor.readBytes(length, 32);
+  if (budget.used += length, budget.used > budget.limit)
+    throw new AbiDecodingSizeLimitExceededError({ limit: budget.limit });
+  let value = (decoder ??= new TextDecoder("utf-8", {
+    ignoreBOM: !0
+  })).decode(data);
+  return cursor.setPosition(staticPosition + 32), value;
+}
+var lastSize, decoder, AbiDecodingSizeLimitExceededError, init_decodeAbiParameters = __esm({
+  "node_modules/viem/_esm/utils/abi/decodeAbiParameters.js"() {
+    init_abi();
+    init_base();
+    init_getAddress();
+    init_cursor2();
+    init_size();
+    init_fromBytes();
+    init_toBytes();
+    init_toHex();
+    init_encodeAbiParameters();
+    lastSize = 0;
+    AbiDecodingSizeLimitExceededError = class extends BaseError {
+      constructor({ limit }) {
+        super(`Decoded \`bytes\` and \`string\` values exceed the size limit of ${limit} bytes.`, { name: "AbiDecodingSizeLimitExceededError" });
+      }
     };
   }
 });
@@ -1676,18 +1660,8 @@ function format(value, decimals = 0) {
   let fraction = display.slice(split2, end);
   return `${negative ? "-" : ""}${integer || "0"}${fraction ? `.${fraction}` : ""}`;
 }
-function formatGwei(wei, unit = "wei") {
-  return format(wei, exponents.gwei - exponents[unit]);
-}
-var exponents, InvalidDecimalsError, init_Value = __esm({
+var InvalidDecimalsError, init_Value = __esm({
   "node_modules/viem/_esm/utils/unit/Value.js"() {
-    exponents = {
-      wei: 0,
-      gwei: 9,
-      szabo: 12,
-      finney: 15,
-      ether: 18
-    };
     InvalidDecimalsError = class extends Error {
       name = "Value.InvalidDecimalsError";
       constructor({ decimals }) {
@@ -1697,287 +1671,18 @@ var exponents, InvalidDecimalsError, init_Value = __esm({
   }
 });
 
-// node_modules/viem/_esm/utils/unit/formatGwei.js
-function formatGwei2(wei, unit = "wei") {
-  return formatGwei(wei, unit);
+// node_modules/viem/_esm/utils/address/isAddressEqual.js
+function isAddressEqual(a, b) {
+  if (!isAddress(a, { strict: !1 }))
+    throw new InvalidAddressError({ address: a });
+  if (!isAddress(b, { strict: !1 }))
+    throw new InvalidAddressError({ address: b });
+  return a.toLowerCase() === b.toLowerCase();
 }
-var init_formatGwei = __esm({
-  "node_modules/viem/_esm/utils/unit/formatGwei.js"() {
-    init_Value();
-  }
-});
-
-// node_modules/viem/_esm/errors/transaction.js
-function prettyPrint(args) {
-  let entries = Object.entries(args).map(([key, value]) => value === void 0 || value === !1 ? null : [key, value]).filter(Boolean), maxLength = entries.reduce((acc, [key]) => Math.max(acc, key.length), 0);
-  return entries.map(([key, value]) => `  ${`${key}:`.padEnd(maxLength + 1)}  ${value}`).join(`
-`);
-}
-var InvalidLegacyVError, InvalidSerializableTransactionError, InvalidStorageKeySizeError, init_transaction = __esm({
-  "node_modules/viem/_esm/errors/transaction.js"() {
-    init_base();
-    InvalidLegacyVError = class extends BaseError {
-      constructor({ v }) {
-        super(`Invalid \`v\` value "${v}". Expected 27 or 28.`, {
-          name: "InvalidLegacyVError"
-        });
-      }
-    }, InvalidSerializableTransactionError = class extends BaseError {
-      constructor({ transaction: transaction2 }) {
-        super("Cannot infer a transaction type from provided transaction.", {
-          metaMessages: [
-            "Provided Transaction:",
-            "{",
-            prettyPrint(transaction2),
-            "}",
-            "",
-            "To infer the type, either provide:",
-            "- a `type` to the Transaction, or",
-            "- an EIP-1559 Transaction with `maxFeePerGas`, or",
-            "- an EIP-2930 Transaction with `gasPrice` & `accessList`, or",
-            "- an EIP-4844 Transaction with `blobs`, `blobVersionedHashes`, `sidecars`, or",
-            "- an EIP-7702 Transaction with `authorizationList`, or",
-            "- a Legacy Transaction with `gasPrice`"
-          ],
-          name: "InvalidSerializableTransactionError"
-        });
-      }
-    }, InvalidStorageKeySizeError = class extends BaseError {
-      constructor({ storageKey }) {
-        super(`Size for storage key "${storageKey}" is invalid. Expected 32 bytes. Got ${Math.floor((storageKey.length - 2) / 2)} bytes.`, { name: "InvalidStorageKeySizeError" });
-      }
-    };
-  }
-});
-
-// node_modules/viem/_esm/errors/node.js
-var FeeCapTooHighError, TipAboveFeeCapError, init_node = __esm({
-  "node_modules/viem/_esm/errors/node.js"() {
-    init_formatGwei();
-    init_base();
-    FeeCapTooHighError = class extends BaseError {
-      static nodeMessage = /max fee per gas higher than 2\^256-1|fee cap higher than 2\^256-1/;
-      constructor({ cause, maxFeePerGas } = {}) {
-        super(`The fee cap (\`maxFeePerGas\`${typeof maxFeePerGas == "bigint" ? ` = ${formatGwei2(maxFeePerGas)} gwei` : ""}) cannot be higher than the maximum allowed value (2^256-1).`, {
-          cause,
-          name: "FeeCapTooHighError"
-        });
-      }
-    }, TipAboveFeeCapError = class extends BaseError {
-      static nodeMessage = /max priority fee per gas higher than max fee per gas|tip higher than fee cap/;
-      constructor({ cause, maxPriorityFeePerGas, maxFeePerGas } = {}) {
-        super([
-          `The provided tip (\`maxPriorityFeePerGas\`${typeof maxPriorityFeePerGas == "bigint" ? ` = ${formatGwei2(maxPriorityFeePerGas)} gwei` : ""}) cannot be higher than the fee cap (\`maxFeePerGas\`${typeof maxFeePerGas == "bigint" ? ` = ${formatGwei2(maxFeePerGas)} gwei` : ""}).`
-        ].join(`
-`), {
-          cause,
-          name: "TipAboveFeeCapError"
-        });
-      }
-    };
-  }
-});
-
-// node_modules/viem/_esm/constants/number.js
-var maxInt8, maxInt16, maxInt24, maxInt32, maxInt40, maxInt48, maxInt56, maxInt64, maxInt72, maxInt80, maxInt88, maxInt96, maxInt104, maxInt112, maxInt120, maxInt128, maxInt136, maxInt144, maxInt152, maxInt160, maxInt168, maxInt176, maxInt184, maxInt192, maxInt200, maxInt208, maxInt216, maxInt224, maxInt232, maxInt240, maxInt248, maxInt256, minInt8, minInt16, minInt24, minInt32, minInt40, minInt48, minInt56, minInt64, minInt72, minInt80, minInt88, minInt96, minInt104, minInt112, minInt120, minInt128, minInt136, minInt144, minInt152, minInt160, minInt168, minInt176, minInt184, minInt192, minInt200, minInt208, minInt216, minInt224, minInt232, minInt240, minInt248, minInt256, maxUint8, maxUint16, maxUint24, maxUint32, maxUint40, maxUint48, maxUint56, maxUint64, maxUint72, maxUint80, maxUint88, maxUint96, maxUint104, maxUint112, maxUint120, maxUint128, maxUint136, maxUint144, maxUint152, maxUint160, maxUint168, maxUint176, maxUint184, maxUint192, maxUint200, maxUint208, maxUint216, maxUint224, maxUint232, maxUint240, maxUint248, maxUint256, init_number = __esm({
-  "node_modules/viem/_esm/constants/number.js"() {
-    maxInt8 = 2n ** (8n - 1n) - 1n, maxInt16 = 2n ** (16n - 1n) - 1n, maxInt24 = 2n ** (24n - 1n) - 1n, maxInt32 = 2n ** (32n - 1n) - 1n, maxInt40 = 2n ** (40n - 1n) - 1n, maxInt48 = 2n ** (48n - 1n) - 1n, maxInt56 = 2n ** (56n - 1n) - 1n, maxInt64 = 2n ** (64n - 1n) - 1n, maxInt72 = 2n ** (72n - 1n) - 1n, maxInt80 = 2n ** (80n - 1n) - 1n, maxInt88 = 2n ** (88n - 1n) - 1n, maxInt96 = 2n ** (96n - 1n) - 1n, maxInt104 = 2n ** (104n - 1n) - 1n, maxInt112 = 2n ** (112n - 1n) - 1n, maxInt120 = 2n ** (120n - 1n) - 1n, maxInt128 = 2n ** (128n - 1n) - 1n, maxInt136 = 2n ** (136n - 1n) - 1n, maxInt144 = 2n ** (144n - 1n) - 1n, maxInt152 = 2n ** (152n - 1n) - 1n, maxInt160 = 2n ** (160n - 1n) - 1n, maxInt168 = 2n ** (168n - 1n) - 1n, maxInt176 = 2n ** (176n - 1n) - 1n, maxInt184 = 2n ** (184n - 1n) - 1n, maxInt192 = 2n ** (192n - 1n) - 1n, maxInt200 = 2n ** (200n - 1n) - 1n, maxInt208 = 2n ** (208n - 1n) - 1n, maxInt216 = 2n ** (216n - 1n) - 1n, maxInt224 = 2n ** (224n - 1n) - 1n, maxInt232 = 2n ** (232n - 1n) - 1n, maxInt240 = 2n ** (240n - 1n) - 1n, maxInt248 = 2n ** (248n - 1n) - 1n, maxInt256 = 2n ** (256n - 1n) - 1n, minInt8 = -(2n ** (8n - 1n)), minInt16 = -(2n ** (16n - 1n)), minInt24 = -(2n ** (24n - 1n)), minInt32 = -(2n ** (32n - 1n)), minInt40 = -(2n ** (40n - 1n)), minInt48 = -(2n ** (48n - 1n)), minInt56 = -(2n ** (56n - 1n)), minInt64 = -(2n ** (64n - 1n)), minInt72 = -(2n ** (72n - 1n)), minInt80 = -(2n ** (80n - 1n)), minInt88 = -(2n ** (88n - 1n)), minInt96 = -(2n ** (96n - 1n)), minInt104 = -(2n ** (104n - 1n)), minInt112 = -(2n ** (112n - 1n)), minInt120 = -(2n ** (120n - 1n)), minInt128 = -(2n ** (128n - 1n)), minInt136 = -(2n ** (136n - 1n)), minInt144 = -(2n ** (144n - 1n)), minInt152 = -(2n ** (152n - 1n)), minInt160 = -(2n ** (160n - 1n)), minInt168 = -(2n ** (168n - 1n)), minInt176 = -(2n ** (176n - 1n)), minInt184 = -(2n ** (184n - 1n)), minInt192 = -(2n ** (192n - 1n)), minInt200 = -(2n ** (200n - 1n)), minInt208 = -(2n ** (208n - 1n)), minInt216 = -(2n ** (216n - 1n)), minInt224 = -(2n ** (224n - 1n)), minInt232 = -(2n ** (232n - 1n)), minInt240 = -(2n ** (240n - 1n)), minInt248 = -(2n ** (248n - 1n)), minInt256 = -(2n ** (256n - 1n)), maxUint8 = 2n ** 8n - 1n, maxUint16 = 2n ** 16n - 1n, maxUint24 = 2n ** 24n - 1n, maxUint32 = 2n ** 32n - 1n, maxUint40 = 2n ** 40n - 1n, maxUint48 = 2n ** 48n - 1n, maxUint56 = 2n ** 56n - 1n, maxUint64 = 2n ** 64n - 1n, maxUint72 = 2n ** 72n - 1n, maxUint80 = 2n ** 80n - 1n, maxUint88 = 2n ** 88n - 1n, maxUint96 = 2n ** 96n - 1n, maxUint104 = 2n ** 104n - 1n, maxUint112 = 2n ** 112n - 1n, maxUint120 = 2n ** 120n - 1n, maxUint128 = 2n ** 128n - 1n, maxUint136 = 2n ** 136n - 1n, maxUint144 = 2n ** 144n - 1n, maxUint152 = 2n ** 152n - 1n, maxUint160 = 2n ** 160n - 1n, maxUint168 = 2n ** 168n - 1n, maxUint176 = 2n ** 176n - 1n, maxUint184 = 2n ** 184n - 1n, maxUint192 = 2n ** 192n - 1n, maxUint200 = 2n ** 200n - 1n, maxUint208 = 2n ** 208n - 1n, maxUint216 = 2n ** 216n - 1n, maxUint224 = 2n ** 224n - 1n, maxUint232 = 2n ** 232n - 1n, maxUint240 = 2n ** 240n - 1n, maxUint248 = 2n ** 248n - 1n, maxUint256 = 2n ** 256n - 1n;
-  }
-});
-
-// node_modules/viem/_esm/errors/chain.js
-var InvalidChainIdError, init_chain = __esm({
-  "node_modules/viem/_esm/errors/chain.js"() {
-    init_base();
-    InvalidChainIdError = class extends BaseError {
-      constructor({ chainId }) {
-        super(typeof chainId == "number" ? `Chain ID "${chainId}" is invalid.` : "Chain ID is invalid.", { name: "InvalidChainIdError" });
-      }
-    };
-  }
-});
-
-// node_modules/@noble/hashes/esm/_md.js
-function setBigUint64(view, byteOffset, value, isLE2) {
-  if (typeof view.setBigUint64 == "function")
-    return view.setBigUint64(byteOffset, value, isLE2);
-  let _32n2 = BigInt(32), _u32_max = BigInt(4294967295), wh = Number(value >> _32n2 & _u32_max), wl = Number(value & _u32_max), h = isLE2 ? 4 : 0, l = isLE2 ? 0 : 4;
-  view.setUint32(byteOffset + h, wh, isLE2), view.setUint32(byteOffset + l, wl, isLE2);
-}
-function Chi(a, b, c) {
-  return a & b ^ ~a & c;
-}
-function Maj(a, b, c) {
-  return a & b ^ a & c ^ b & c;
-}
-var HashMD, SHA256_IV, init_md = __esm({
-  "node_modules/@noble/hashes/esm/_md.js"() {
-    init_utils();
-    HashMD = class extends Hash {
-      constructor(blockLen, outputLen, padOffset, isLE2) {
-        super(), this.finished = !1, this.length = 0, this.pos = 0, this.destroyed = !1, this.blockLen = blockLen, this.outputLen = outputLen, this.padOffset = padOffset, this.isLE = isLE2, this.buffer = new Uint8Array(blockLen), this.view = createView(this.buffer);
-      }
-      update(data) {
-        aexists(this), data = toBytes2(data), abytes(data);
-        let { view, buffer, blockLen } = this, len = data.length;
-        for (let pos = 0; pos < len; ) {
-          let take = Math.min(blockLen - this.pos, len - pos);
-          if (take === blockLen) {
-            let dataView = createView(data);
-            for (; blockLen <= len - pos; pos += blockLen)
-              this.process(dataView, pos);
-            continue;
-          }
-          buffer.set(data.subarray(pos, pos + take), this.pos), this.pos += take, pos += take, this.pos === blockLen && (this.process(view, 0), this.pos = 0);
-        }
-        return this.length += data.length, this.roundClean(), this;
-      }
-      digestInto(out) {
-        aexists(this), aoutput(out, this), this.finished = !0;
-        let { buffer, view, blockLen, isLE: isLE2 } = this, { pos } = this;
-        buffer[pos++] = 128, clean(this.buffer.subarray(pos)), this.padOffset > blockLen - pos && (this.process(view, 0), pos = 0);
-        for (let i = pos; i < blockLen; i++)
-          buffer[i] = 0;
-        setBigUint64(view, blockLen - 8, BigInt(this.length * 8), isLE2), this.process(view, 0);
-        let oview = createView(out), len = this.outputLen;
-        if (len % 4)
-          throw new Error("_sha2: outputLen should be aligned to 32bit");
-        let outLen = len / 4, state = this.get();
-        if (outLen > state.length)
-          throw new Error("_sha2: outputLen bigger than state");
-        for (let i = 0; i < outLen; i++)
-          oview.setUint32(4 * i, state[i], isLE2);
-      }
-      digest() {
-        let { buffer, outputLen } = this;
-        this.digestInto(buffer);
-        let res = buffer.slice(0, outputLen);
-        return this.destroy(), res;
-      }
-      _cloneInto(to) {
-        to || (to = new this.constructor()), to.set(...this.get());
-        let { blockLen, buffer, length, finished, destroyed, pos } = this;
-        return to.destroyed = destroyed, to.finished = finished, to.length = length, to.pos = pos, length % blockLen && to.buffer.set(buffer), to;
-      }
-      clone() {
-        return this._cloneInto();
-      }
-    }, SHA256_IV = /* @__PURE__ */ Uint32Array.from([
-      1779033703,
-      3144134277,
-      1013904242,
-      2773480762,
-      1359893119,
-      2600822924,
-      528734635,
-      1541459225
-    ]);
-  }
-});
-
-// node_modules/@noble/hashes/esm/sha2.js
-var SHA256_K, SHA256_W, SHA256, sha256, init_sha2 = __esm({
-  "node_modules/@noble/hashes/esm/sha2.js"() {
-    init_md();
-    init_utils();
-    SHA256_K = /* @__PURE__ */ Uint32Array.from([
-      1116352408,
-      1899447441,
-      3049323471,
-      3921009573,
-      961987163,
-      1508970993,
-      2453635748,
-      2870763221,
-      3624381080,
-      310598401,
-      607225278,
-      1426881987,
-      1925078388,
-      2162078206,
-      2614888103,
-      3248222580,
-      3835390401,
-      4022224774,
-      264347078,
-      604807628,
-      770255983,
-      1249150122,
-      1555081692,
-      1996064986,
-      2554220882,
-      2821834349,
-      2952996808,
-      3210313671,
-      3336571891,
-      3584528711,
-      113926993,
-      338241895,
-      666307205,
-      773529912,
-      1294757372,
-      1396182291,
-      1695183700,
-      1986661051,
-      2177026350,
-      2456956037,
-      2730485921,
-      2820302411,
-      3259730800,
-      3345764771,
-      3516065817,
-      3600352804,
-      4094571909,
-      275423344,
-      430227734,
-      506948616,
-      659060556,
-      883997877,
-      958139571,
-      1322822218,
-      1537002063,
-      1747873779,
-      1955562222,
-      2024104815,
-      2227730452,
-      2361852424,
-      2428436474,
-      2756734187,
-      3204031479,
-      3329325298
-    ]), SHA256_W = /* @__PURE__ */ new Uint32Array(64), SHA256 = class extends HashMD {
-      constructor(outputLen = 32) {
-        super(64, outputLen, 8, !1), this.A = SHA256_IV[0] | 0, this.B = SHA256_IV[1] | 0, this.C = SHA256_IV[2] | 0, this.D = SHA256_IV[3] | 0, this.E = SHA256_IV[4] | 0, this.F = SHA256_IV[5] | 0, this.G = SHA256_IV[6] | 0, this.H = SHA256_IV[7] | 0;
-      }
-      get() {
-        let { A, B, C, D, E, F, G, H } = this;
-        return [A, B, C, D, E, F, G, H];
-      }
-      // prettier-ignore
-      set(A, B, C, D, E, F, G, H) {
-        this.A = A | 0, this.B = B | 0, this.C = C | 0, this.D = D | 0, this.E = E | 0, this.F = F | 0, this.G = G | 0, this.H = H | 0;
-      }
-      process(view, offset) {
-        for (let i = 0; i < 16; i++, offset += 4)
-          SHA256_W[i] = view.getUint32(offset, !1);
-        for (let i = 16; i < 64; i++) {
-          let W15 = SHA256_W[i - 15], W2 = SHA256_W[i - 2], s0 = rotr(W15, 7) ^ rotr(W15, 18) ^ W15 >>> 3, s1 = rotr(W2, 17) ^ rotr(W2, 19) ^ W2 >>> 10;
-          SHA256_W[i] = s1 + SHA256_W[i - 7] + s0 + SHA256_W[i - 16] | 0;
-        }
-        let { A, B, C, D, E, F, G, H } = this;
-        for (let i = 0; i < 64; i++) {
-          let sigma1 = rotr(E, 6) ^ rotr(E, 11) ^ rotr(E, 25), T1 = H + sigma1 + Chi(E, F, G) + SHA256_K[i] + SHA256_W[i] | 0, T2 = (rotr(A, 2) ^ rotr(A, 13) ^ rotr(A, 22)) + Maj(A, B, C) | 0;
-          H = G, G = F, F = E, E = D + T1 | 0, D = C, C = B, B = A, A = T1 + T2 | 0;
-        }
-        A = A + this.A | 0, B = B + this.B | 0, C = C + this.C | 0, D = D + this.D | 0, E = E + this.E | 0, F = F + this.F | 0, G = G + this.G | 0, H = H + this.H | 0, this.set(A, B, C, D, E, F, G, H);
-      }
-      roundClean() {
-        clean(SHA256_W);
-      }
-      destroy() {
-        this.set(0, 0, 0, 0, 0, 0, 0, 0), clean(this.buffer);
-      }
-    }, sha256 = /* @__PURE__ */ createHasher(() => new SHA256());
+var init_isAddressEqual = __esm({
+  "node_modules/viem/_esm/utils/address/isAddressEqual.js"() {
+    init_address();
+    init_isAddress();
   }
 });
 
@@ -2345,1321 +2050,6 @@ var universalResolverErrors, universalResolverResolveAbi, universalResolverRever
   }
 });
 
-// node_modules/@noble/hashes/esm/hmac.js
-var HMAC, hmac, init_hmac = __esm({
-  "node_modules/@noble/hashes/esm/hmac.js"() {
-    init_utils();
-    HMAC = class extends Hash {
-      constructor(hash2, _key) {
-        super(), this.finished = !1, this.destroyed = !1, ahash(hash2);
-        let key = toBytes2(_key);
-        if (this.iHash = hash2.create(), typeof this.iHash.update != "function")
-          throw new Error("Expected instance of class which extends utils.Hash");
-        this.blockLen = this.iHash.blockLen, this.outputLen = this.iHash.outputLen;
-        let blockLen = this.blockLen, pad2 = new Uint8Array(blockLen);
-        pad2.set(key.length > blockLen ? hash2.create().update(key).digest() : key);
-        for (let i = 0; i < pad2.length; i++)
-          pad2[i] ^= 54;
-        this.iHash.update(pad2), this.oHash = hash2.create();
-        for (let i = 0; i < pad2.length; i++)
-          pad2[i] ^= 106;
-        this.oHash.update(pad2), clean(pad2);
-      }
-      update(buf) {
-        return aexists(this), this.iHash.update(buf), this;
-      }
-      digestInto(out) {
-        aexists(this), abytes(out, this.outputLen), this.finished = !0, this.iHash.digestInto(out), this.oHash.update(out), this.oHash.digestInto(out), this.destroy();
-      }
-      digest() {
-        let out = new Uint8Array(this.oHash.outputLen);
-        return this.digestInto(out), out;
-      }
-      _cloneInto(to) {
-        to || (to = Object.create(Object.getPrototypeOf(this), {}));
-        let { oHash, iHash, finished, destroyed, blockLen, outputLen } = this;
-        return to = to, to.finished = finished, to.destroyed = destroyed, to.blockLen = blockLen, to.outputLen = outputLen, to.oHash = oHash._cloneInto(to.oHash), to.iHash = iHash._cloneInto(to.iHash), to;
-      }
-      clone() {
-        return this._cloneInto();
-      }
-      destroy() {
-        this.destroyed = !0, this.oHash.destroy(), this.iHash.destroy();
-      }
-    }, hmac = (hash2, key, message) => new HMAC(hash2, key).update(message).digest();
-    hmac.create = (hash2, key) => new HMAC(hash2, key);
-  }
-});
-
-// node_modules/@noble/curves/esm/abstract/utils.js
-function isBytes2(a) {
-  return a instanceof Uint8Array || ArrayBuffer.isView(a) && a.constructor.name === "Uint8Array";
-}
-function abytes2(item) {
-  if (!isBytes2(item))
-    throw new Error("Uint8Array expected");
-}
-function abool(title, value) {
-  if (typeof value != "boolean")
-    throw new Error(title + " boolean expected, got " + value);
-}
-function numberToHexUnpadded(num) {
-  let hex = num.toString(16);
-  return hex.length & 1 ? "0" + hex : hex;
-}
-function hexToNumber2(hex) {
-  if (typeof hex != "string")
-    throw new Error("hex string expected, got " + typeof hex);
-  return hex === "" ? _0n2 : BigInt("0x" + hex);
-}
-function bytesToHex2(bytes) {
-  if (abytes2(bytes), hasHexBuiltin)
-    return bytes.toHex();
-  let hex = "";
-  for (let i = 0; i < bytes.length; i++)
-    hex += hexes2[bytes[i]];
-  return hex;
-}
-function asciiToBase16(ch) {
-  if (ch >= asciis._0 && ch <= asciis._9)
-    return ch - asciis._0;
-  if (ch >= asciis.A && ch <= asciis.F)
-    return ch - (asciis.A - 10);
-  if (ch >= asciis.a && ch <= asciis.f)
-    return ch - (asciis.a - 10);
-}
-function hexToBytes2(hex) {
-  if (typeof hex != "string")
-    throw new Error("hex string expected, got " + typeof hex);
-  if (hasHexBuiltin)
-    return Uint8Array.fromHex(hex);
-  let hl = hex.length, al = hl / 2;
-  if (hl % 2)
-    throw new Error("hex string expected, got unpadded hex of length " + hl);
-  let array = new Uint8Array(al);
-  for (let ai = 0, hi = 0; ai < al; ai++, hi += 2) {
-    let n1 = asciiToBase16(hex.charCodeAt(hi)), n2 = asciiToBase16(hex.charCodeAt(hi + 1));
-    if (n1 === void 0 || n2 === void 0) {
-      let char = hex[hi] + hex[hi + 1];
-      throw new Error('hex string expected, got non-hex character "' + char + '" at index ' + hi);
-    }
-    array[ai] = n1 * 16 + n2;
-  }
-  return array;
-}
-function bytesToNumberBE(bytes) {
-  return hexToNumber2(bytesToHex2(bytes));
-}
-function bytesToNumberLE(bytes) {
-  return abytes2(bytes), hexToNumber2(bytesToHex2(Uint8Array.from(bytes).reverse()));
-}
-function numberToBytesBE(n, len) {
-  return hexToBytes2(n.toString(16).padStart(len * 2, "0"));
-}
-function numberToBytesLE(n, len) {
-  return numberToBytesBE(n, len).reverse();
-}
-function ensureBytes(title, hex, expectedLength) {
-  let res;
-  if (typeof hex == "string")
-    try {
-      res = hexToBytes2(hex);
-    } catch (e) {
-      throw new Error(title + " must be hex string or Uint8Array, cause: " + e);
-    }
-  else if (isBytes2(hex))
-    res = Uint8Array.from(hex);
-  else
-    throw new Error(title + " must be hex string or Uint8Array");
-  let len = res.length;
-  if (typeof expectedLength == "number" && len !== expectedLength)
-    throw new Error(title + " of length " + expectedLength + " expected, got " + len);
-  return res;
-}
-function concatBytes3(...arrays) {
-  let sum = 0;
-  for (let i = 0; i < arrays.length; i++) {
-    let a = arrays[i];
-    abytes2(a), sum += a.length;
-  }
-  let res = new Uint8Array(sum);
-  for (let i = 0, pad2 = 0; i < arrays.length; i++) {
-    let a = arrays[i];
-    res.set(a, pad2), pad2 += a.length;
-  }
-  return res;
-}
-function inRange(n, min, max) {
-  return isPosBig(n) && isPosBig(min) && isPosBig(max) && min <= n && n < max;
-}
-function aInRange(title, n, min, max) {
-  if (!inRange(n, min, max))
-    throw new Error("expected valid " + title + ": " + min + " <= n < " + max + ", got " + n);
-}
-function bitLen(n) {
-  let len;
-  for (len = 0; n > _0n2; n >>= _1n2, len += 1)
-    ;
-  return len;
-}
-function createHmacDrbg(hashLen, qByteLen, hmacFn) {
-  if (typeof hashLen != "number" || hashLen < 2)
-    throw new Error("hashLen must be a number");
-  if (typeof qByteLen != "number" || qByteLen < 2)
-    throw new Error("qByteLen must be a number");
-  if (typeof hmacFn != "function")
-    throw new Error("hmacFn must be a function");
-  let v = u8n(hashLen), k = u8n(hashLen), i = 0, reset = () => {
-    v.fill(1), k.fill(0), i = 0;
-  }, h = (...b) => hmacFn(k, v, ...b), reseed = (seed = u8n(0)) => {
-    k = h(u8fr([0]), seed), v = h(), seed.length !== 0 && (k = h(u8fr([1]), seed), v = h());
-  }, gen2 = () => {
-    if (i++ >= 1e3)
-      throw new Error("drbg: tried 1000 values");
-    let len = 0, out = [];
-    for (; len < qByteLen; ) {
-      v = h();
-      let sl = v.slice();
-      out.push(sl), len += v.length;
-    }
-    return concatBytes3(...out);
-  };
-  return (seed, pred) => {
-    reset(), reseed(seed);
-    let res;
-    for (; !(res = pred(gen2())); )
-      reseed();
-    return reset(), res;
-  };
-}
-function validateObject(object, validators, optValidators = {}) {
-  let checkField = (fieldName, type, isOptional) => {
-    let checkVal = validatorFns[type];
-    if (typeof checkVal != "function")
-      throw new Error("invalid validator function");
-    let val = object[fieldName];
-    if (!(isOptional && val === void 0) && !checkVal(val, object))
-      throw new Error("param " + String(fieldName) + " is invalid. Expected " + type + ", got " + val);
-  };
-  for (let [fieldName, type] of Object.entries(validators))
-    checkField(fieldName, type, !1);
-  for (let [fieldName, type] of Object.entries(optValidators))
-    checkField(fieldName, type, !0);
-  return object;
-}
-function memoized(fn) {
-  let map = /* @__PURE__ */ new WeakMap();
-  return (arg, ...args) => {
-    let val = map.get(arg);
-    if (val !== void 0)
-      return val;
-    let computed = fn(arg, ...args);
-    return map.set(arg, computed), computed;
-  };
-}
-var _0n2, _1n2, hasHexBuiltin, hexes2, asciis, isPosBig, bitMask, u8n, u8fr, validatorFns, init_utils2 = __esm({
-  "node_modules/@noble/curves/esm/abstract/utils.js"() {
-    _0n2 = /* @__PURE__ */ BigInt(0), _1n2 = /* @__PURE__ */ BigInt(1);
-    hasHexBuiltin = // @ts-ignore
-    typeof Uint8Array.from([]).toHex == "function" && typeof Uint8Array.fromHex == "function", hexes2 = /* @__PURE__ */ Array.from({ length: 256 }, (_, i) => i.toString(16).padStart(2, "0"));
-    asciis = { _0: 48, _9: 57, A: 65, F: 70, a: 97, f: 102 };
-    isPosBig = (n) => typeof n == "bigint" && _0n2 <= n;
-    bitMask = (n) => (_1n2 << BigInt(n)) - _1n2, u8n = (len) => new Uint8Array(len), u8fr = (arr) => Uint8Array.from(arr);
-    validatorFns = {
-      bigint: (val) => typeof val == "bigint",
-      function: (val) => typeof val == "function",
-      boolean: (val) => typeof val == "boolean",
-      string: (val) => typeof val == "string",
-      stringOrUint8Array: (val) => typeof val == "string" || isBytes2(val),
-      isSafeInteger: (val) => Number.isSafeInteger(val),
-      array: (val) => Array.isArray(val),
-      field: (val, object) => object.Fp.isValid(val),
-      hash: (val) => typeof val == "function" && Number.isSafeInteger(val.outputLen)
-    };
-  }
-});
-
-// node_modules/@noble/curves/esm/abstract/modular.js
-function mod(a, b) {
-  let result = a % b;
-  return result >= _0n3 ? result : b + result;
-}
-function pow2(x, power, modulo) {
-  let res = x;
-  for (; power-- > _0n3; )
-    res *= res, res %= modulo;
-  return res;
-}
-function invert(number, modulo) {
-  if (number === _0n3)
-    throw new Error("invert: expected non-zero number");
-  if (modulo <= _0n3)
-    throw new Error("invert: expected positive modulus, got " + modulo);
-  let a = mod(number, modulo), b = modulo, x = _0n3, y = _1n3, u = _1n3, v = _0n3;
-  for (; a !== _0n3; ) {
-    let q = b / a, r = b % a, m = x - u * q, n = y - v * q;
-    b = a, a = r, x = u, y = v, u = m, v = n;
-  }
-  if (b !== _1n3)
-    throw new Error("invert: does not exist");
-  return mod(x, modulo);
-}
-function sqrt3mod4(Fp, n) {
-  let p1div4 = (Fp.ORDER + _1n3) / _4n, root = Fp.pow(n, p1div4);
-  if (!Fp.eql(Fp.sqr(root), n))
-    throw new Error("Cannot find square root");
-  return root;
-}
-function sqrt5mod8(Fp, n) {
-  let p5div8 = (Fp.ORDER - _5n) / _8n, n2 = Fp.mul(n, _2n2), v = Fp.pow(n2, p5div8), nv = Fp.mul(n, v), i = Fp.mul(Fp.mul(nv, _2n2), v), root = Fp.mul(nv, Fp.sub(i, Fp.ONE));
-  if (!Fp.eql(Fp.sqr(root), n))
-    throw new Error("Cannot find square root");
-  return root;
-}
-function tonelliShanks(P) {
-  if (P < BigInt(3))
-    throw new Error("sqrt is not defined for small field");
-  let Q = P - _1n3, S = 0;
-  for (; Q % _2n2 === _0n3; )
-    Q /= _2n2, S++;
-  let Z = _2n2, _Fp = Field(P);
-  for (; FpLegendre(_Fp, Z) === 1; )
-    if (Z++ > 1e3)
-      throw new Error("Cannot find square root: probably non-prime P");
-  if (S === 1)
-    return sqrt3mod4;
-  let cc = _Fp.pow(Z, Q), Q1div2 = (Q + _1n3) / _2n2;
-  return function(Fp, n) {
-    if (Fp.is0(n))
-      return n;
-    if (FpLegendre(Fp, n) !== 1)
-      throw new Error("Cannot find square root");
-    let M = S, c = Fp.mul(Fp.ONE, cc), t = Fp.pow(n, Q), R = Fp.pow(n, Q1div2);
-    for (; !Fp.eql(t, Fp.ONE); ) {
-      if (Fp.is0(t))
-        return Fp.ZERO;
-      let i = 1, t_tmp = Fp.sqr(t);
-      for (; !Fp.eql(t_tmp, Fp.ONE); )
-        if (i++, t_tmp = Fp.sqr(t_tmp), i === M)
-          throw new Error("Cannot find square root");
-      let exponent = _1n3 << BigInt(M - i - 1), b = Fp.pow(c, exponent);
-      M = i, c = Fp.sqr(b), t = Fp.mul(t, c), R = Fp.mul(R, b);
-    }
-    return R;
-  };
-}
-function FpSqrt(P) {
-  return P % _4n === _3n ? sqrt3mod4 : P % _8n === _5n ? sqrt5mod8 : tonelliShanks(P);
-}
-function validateField2(field) {
-  let initial = {
-    ORDER: "bigint",
-    MASK: "bigint",
-    BYTES: "isSafeInteger",
-    BITS: "isSafeInteger"
-  }, opts = FIELD_FIELDS.reduce((map, val) => (map[val] = "function", map), initial);
-  return validateObject(field, opts);
-}
-function FpPow(Fp, num, power) {
-  if (power < _0n3)
-    throw new Error("invalid exponent, negatives unsupported");
-  if (power === _0n3)
-    return Fp.ONE;
-  if (power === _1n3)
-    return num;
-  let p = Fp.ONE, d = num;
-  for (; power > _0n3; )
-    power & _1n3 && (p = Fp.mul(p, d)), d = Fp.sqr(d), power >>= _1n3;
-  return p;
-}
-function FpInvertBatch(Fp, nums, passZero = !1) {
-  let inverted = new Array(nums.length).fill(passZero ? Fp.ZERO : void 0), multipliedAcc = nums.reduce((acc, num, i) => Fp.is0(num) ? acc : (inverted[i] = acc, Fp.mul(acc, num)), Fp.ONE), invertedAcc = Fp.inv(multipliedAcc);
-  return nums.reduceRight((acc, num, i) => Fp.is0(num) ? acc : (inverted[i] = Fp.mul(acc, inverted[i]), Fp.mul(acc, num)), invertedAcc), inverted;
-}
-function FpLegendre(Fp, n) {
-  let p1mod2 = (Fp.ORDER - _1n3) / _2n2, powered = Fp.pow(n, p1mod2), yes = Fp.eql(powered, Fp.ONE), zero = Fp.eql(powered, Fp.ZERO), no = Fp.eql(powered, Fp.neg(Fp.ONE));
-  if (!yes && !zero && !no)
-    throw new Error("invalid Legendre symbol result");
-  return yes ? 1 : zero ? 0 : -1;
-}
-function nLength(n, nBitLength) {
-  nBitLength !== void 0 && anumber(nBitLength);
-  let _nBitLength = nBitLength !== void 0 ? nBitLength : n.toString(2).length, nByteLength = Math.ceil(_nBitLength / 8);
-  return { nBitLength: _nBitLength, nByteLength };
-}
-function Field(ORDER, bitLen2, isLE2 = !1, redef = {}) {
-  if (ORDER <= _0n3)
-    throw new Error("invalid field: expected ORDER > 0, got " + ORDER);
-  let { nBitLength: BITS, nByteLength: BYTES } = nLength(ORDER, bitLen2);
-  if (BYTES > 2048)
-    throw new Error("invalid field: expected ORDER of <= 2048 bytes");
-  let sqrtP, f = Object.freeze({
-    ORDER,
-    isLE: isLE2,
-    BITS,
-    BYTES,
-    MASK: bitMask(BITS),
-    ZERO: _0n3,
-    ONE: _1n3,
-    create: (num) => mod(num, ORDER),
-    isValid: (num) => {
-      if (typeof num != "bigint")
-        throw new Error("invalid field element: expected bigint, got " + typeof num);
-      return _0n3 <= num && num < ORDER;
-    },
-    is0: (num) => num === _0n3,
-    isOdd: (num) => (num & _1n3) === _1n3,
-    neg: (num) => mod(-num, ORDER),
-    eql: (lhs, rhs) => lhs === rhs,
-    sqr: (num) => mod(num * num, ORDER),
-    add: (lhs, rhs) => mod(lhs + rhs, ORDER),
-    sub: (lhs, rhs) => mod(lhs - rhs, ORDER),
-    mul: (lhs, rhs) => mod(lhs * rhs, ORDER),
-    pow: (num, power) => FpPow(f, num, power),
-    div: (lhs, rhs) => mod(lhs * invert(rhs, ORDER), ORDER),
-    // Same as above, but doesn't normalize
-    sqrN: (num) => num * num,
-    addN: (lhs, rhs) => lhs + rhs,
-    subN: (lhs, rhs) => lhs - rhs,
-    mulN: (lhs, rhs) => lhs * rhs,
-    inv: (num) => invert(num, ORDER),
-    sqrt: redef.sqrt || ((n) => (sqrtP || (sqrtP = FpSqrt(ORDER)), sqrtP(f, n))),
-    toBytes: (num) => isLE2 ? numberToBytesLE(num, BYTES) : numberToBytesBE(num, BYTES),
-    fromBytes: (bytes) => {
-      if (bytes.length !== BYTES)
-        throw new Error("Field.fromBytes: expected " + BYTES + " bytes, got " + bytes.length);
-      return isLE2 ? bytesToNumberLE(bytes) : bytesToNumberBE(bytes);
-    },
-    // TODO: we don't need it here, move out to separate fn
-    invertBatch: (lst) => FpInvertBatch(f, lst),
-    // We can't move this out because Fp6, Fp12 implement it
-    // and it's unclear what to return in there.
-    cmov: (a, b, c) => c ? b : a
-  });
-  return Object.freeze(f);
-}
-function getFieldBytesLength(fieldOrder) {
-  if (typeof fieldOrder != "bigint")
-    throw new Error("field order must be bigint");
-  let bitLength = fieldOrder.toString(2).length;
-  return Math.ceil(bitLength / 8);
-}
-function getMinHashLength(fieldOrder) {
-  let length = getFieldBytesLength(fieldOrder);
-  return length + Math.ceil(length / 2);
-}
-function mapHashToField(key, fieldOrder, isLE2 = !1) {
-  let len = key.length, fieldLen = getFieldBytesLength(fieldOrder), minLen = getMinHashLength(fieldOrder);
-  if (len < 16 || len < minLen || len > 1024)
-    throw new Error("expected " + minLen + "-1024 bytes of input, got " + len);
-  let num = isLE2 ? bytesToNumberLE(key) : bytesToNumberBE(key), reduced = mod(num, fieldOrder - _1n3) + _1n3;
-  return isLE2 ? numberToBytesLE(reduced, fieldLen) : numberToBytesBE(reduced, fieldLen);
-}
-var _0n3, _1n3, _2n2, _3n, _4n, _5n, _8n, FIELD_FIELDS, init_modular = __esm({
-  "node_modules/@noble/curves/esm/abstract/modular.js"() {
-    init_utils();
-    init_utils2();
-    _0n3 = BigInt(0), _1n3 = BigInt(1), _2n2 = /* @__PURE__ */ BigInt(2), _3n = /* @__PURE__ */ BigInt(3), _4n = /* @__PURE__ */ BigInt(4), _5n = /* @__PURE__ */ BigInt(5), _8n = /* @__PURE__ */ BigInt(8);
-    FIELD_FIELDS = [
-      "create",
-      "isValid",
-      "is0",
-      "neg",
-      "inv",
-      "sqrt",
-      "sqr",
-      "eql",
-      "add",
-      "sub",
-      "mul",
-      "pow",
-      "div",
-      "addN",
-      "subN",
-      "mulN",
-      "sqrN"
-    ];
-  }
-});
-
-// node_modules/@noble/curves/esm/abstract/curve.js
-function constTimeNegate(condition, item) {
-  let neg = item.negate();
-  return condition ? neg : item;
-}
-function validateW(W, bits) {
-  if (!Number.isSafeInteger(W) || W <= 0 || W > bits)
-    throw new Error("invalid window size, expected [1.." + bits + "], got W=" + W);
-}
-function calcWOpts(W, scalarBits) {
-  validateW(W, scalarBits);
-  let windows = Math.ceil(scalarBits / W) + 1, windowSize = 2 ** (W - 1), maxNumber = 2 ** W, mask = bitMask(W), shiftBy = BigInt(W);
-  return { windows, windowSize, mask, maxNumber, shiftBy };
-}
-function calcOffsets(n, window, wOpts) {
-  let { windowSize, mask, maxNumber, shiftBy } = wOpts, wbits = Number(n & mask), nextN = n >> shiftBy;
-  wbits > windowSize && (wbits -= maxNumber, nextN += _1n4);
-  let offsetStart = window * windowSize, offset = offsetStart + Math.abs(wbits) - 1, isZero = wbits === 0, isNeg = wbits < 0, isNegF = window % 2 !== 0;
-  return { nextN, offset, isZero, isNeg, isNegF, offsetF: offsetStart };
-}
-function validateMSMPoints(points, c) {
-  if (!Array.isArray(points))
-    throw new Error("array expected");
-  points.forEach((p, i) => {
-    if (!(p instanceof c))
-      throw new Error("invalid point at index " + i);
-  });
-}
-function validateMSMScalars(scalars, field) {
-  if (!Array.isArray(scalars))
-    throw new Error("array of scalars expected");
-  scalars.forEach((s, i) => {
-    if (!field.isValid(s))
-      throw new Error("invalid scalar at index " + i);
-  });
-}
-function getW(P) {
-  return pointWindowSizes.get(P) || 1;
-}
-function wNAF(c, bits) {
-  return {
-    constTimeNegate,
-    hasPrecomputes(elm) {
-      return getW(elm) !== 1;
-    },
-    // non-const time multiplication ladder
-    unsafeLadder(elm, n, p = c.ZERO) {
-      let d = elm;
-      for (; n > _0n4; )
-        n & _1n4 && (p = p.add(d)), d = d.double(), n >>= _1n4;
-      return p;
-    },
-    /**
-     * Creates a wNAF precomputation window. Used for caching.
-     * Default window size is set by `utils.precompute()` and is equal to 8.
-     * Number of precomputed points depends on the curve size:
-     * 2^(𝑊−1) * (Math.ceil(𝑛 / 𝑊) + 1), where:
-     * - 𝑊 is the window size
-     * - 𝑛 is the bitlength of the curve order.
-     * For a 256-bit curve and window size 8, the number of precomputed points is 128 * 33 = 4224.
-     * @param elm Point instance
-     * @param W window size
-     * @returns precomputed point tables flattened to a single array
-     */
-    precomputeWindow(elm, W) {
-      let { windows, windowSize } = calcWOpts(W, bits), points = [], p = elm, base = p;
-      for (let window = 0; window < windows; window++) {
-        base = p, points.push(base);
-        for (let i = 1; i < windowSize; i++)
-          base = base.add(p), points.push(base);
-        p = base.double();
-      }
-      return points;
-    },
-    /**
-     * Implements ec multiplication using precomputed tables and w-ary non-adjacent form.
-     * @param W window size
-     * @param precomputes precomputed tables
-     * @param n scalar (we don't check here, but should be less than curve order)
-     * @returns real and fake (for const-time) points
-     */
-    wNAF(W, precomputes, n) {
-      let p = c.ZERO, f = c.BASE, wo = calcWOpts(W, bits);
-      for (let window = 0; window < wo.windows; window++) {
-        let { nextN, offset, isZero, isNeg, isNegF, offsetF } = calcOffsets(n, window, wo);
-        n = nextN, isZero ? f = f.add(constTimeNegate(isNegF, precomputes[offsetF])) : p = p.add(constTimeNegate(isNeg, precomputes[offset]));
-      }
-      return { p, f };
-    },
-    /**
-     * Implements ec unsafe (non const-time) multiplication using precomputed tables and w-ary non-adjacent form.
-     * @param W window size
-     * @param precomputes precomputed tables
-     * @param n scalar (we don't check here, but should be less than curve order)
-     * @param acc accumulator point to add result of multiplication
-     * @returns point
-     */
-    wNAFUnsafe(W, precomputes, n, acc = c.ZERO) {
-      let wo = calcWOpts(W, bits);
-      for (let window = 0; window < wo.windows && n !== _0n4; window++) {
-        let { nextN, offset, isZero, isNeg } = calcOffsets(n, window, wo);
-        if (n = nextN, !isZero) {
-          let item = precomputes[offset];
-          acc = acc.add(isNeg ? item.negate() : item);
-        }
-      }
-      return acc;
-    },
-    getPrecomputes(W, P, transform) {
-      let comp = pointPrecomputes.get(P);
-      return comp || (comp = this.precomputeWindow(P, W), W !== 1 && pointPrecomputes.set(P, transform(comp))), comp;
-    },
-    wNAFCached(P, n, transform) {
-      let W = getW(P);
-      return this.wNAF(W, this.getPrecomputes(W, P, transform), n);
-    },
-    wNAFCachedUnsafe(P, n, transform, prev) {
-      let W = getW(P);
-      return W === 1 ? this.unsafeLadder(P, n, prev) : this.wNAFUnsafe(W, this.getPrecomputes(W, P, transform), n, prev);
-    },
-    // We calculate precomputes for elliptic curve point multiplication
-    // using windowed method. This specifies window size and
-    // stores precomputed values. Usually only base point would be precomputed.
-    setWindowSize(P, W) {
-      validateW(W, bits), pointWindowSizes.set(P, W), pointPrecomputes.delete(P);
-    }
-  };
-}
-function pippenger(c, fieldN, points, scalars) {
-  validateMSMPoints(points, c), validateMSMScalars(scalars, fieldN);
-  let plength = points.length, slength = scalars.length;
-  if (plength !== slength)
-    throw new Error("arrays of points and scalars must have equal length");
-  let zero = c.ZERO, wbits = bitLen(BigInt(plength)), windowSize = 1;
-  wbits > 12 ? windowSize = wbits - 3 : wbits > 4 ? windowSize = wbits - 2 : wbits > 0 && (windowSize = 2);
-  let MASK = bitMask(windowSize), buckets = new Array(Number(MASK) + 1).fill(zero), lastBits = Math.floor((fieldN.BITS - 1) / windowSize) * windowSize, sum = zero;
-  for (let i = lastBits; i >= 0; i -= windowSize) {
-    buckets.fill(zero);
-    for (let j = 0; j < slength; j++) {
-      let scalar = scalars[j], wbits2 = Number(scalar >> BigInt(i) & MASK);
-      buckets[wbits2] = buckets[wbits2].add(points[j]);
-    }
-    let resI = zero;
-    for (let j = buckets.length - 1, sumI = zero; j > 0; j--)
-      sumI = sumI.add(buckets[j]), resI = resI.add(sumI);
-    if (sum = sum.add(resI), i !== 0)
-      for (let j = 0; j < windowSize; j++)
-        sum = sum.double();
-  }
-  return sum;
-}
-function validateBasic(curve) {
-  return validateField2(curve.Fp), validateObject(curve, {
-    n: "bigint",
-    h: "bigint",
-    Gx: "field",
-    Gy: "field"
-  }, {
-    nBitLength: "isSafeInteger",
-    nByteLength: "isSafeInteger"
-  }), Object.freeze({
-    ...nLength(curve.n, curve.nBitLength),
-    ...curve,
-    p: curve.Fp.ORDER
-  });
-}
-var _0n4, _1n4, pointPrecomputes, pointWindowSizes, init_curve = __esm({
-  "node_modules/@noble/curves/esm/abstract/curve.js"() {
-    init_modular();
-    init_utils2();
-    _0n4 = BigInt(0), _1n4 = BigInt(1);
-    pointPrecomputes = /* @__PURE__ */ new WeakMap(), pointWindowSizes = /* @__PURE__ */ new WeakMap();
-  }
-});
-
-// node_modules/@noble/curves/esm/abstract/weierstrass.js
-function validateSigVerOpts(opts) {
-  opts.lowS !== void 0 && abool("lowS", opts.lowS), opts.prehash !== void 0 && abool("prehash", opts.prehash);
-}
-function validatePointOpts(curve) {
-  let opts = validateBasic(curve);
-  validateObject(opts, {
-    a: "field",
-    b: "field"
-  }, {
-    allowInfinityPoint: "boolean",
-    allowedPrivateKeyLengths: "array",
-    clearCofactor: "function",
-    fromBytes: "function",
-    isTorsionFree: "function",
-    toBytes: "function",
-    wrapPrivateKey: "boolean"
-  });
-  let { endo, Fp, a } = opts;
-  if (endo) {
-    if (!Fp.eql(a, Fp.ZERO))
-      throw new Error("invalid endo: CURVE.a must be 0");
-    if (typeof endo != "object" || typeof endo.beta != "bigint" || typeof endo.splitScalar != "function")
-      throw new Error('invalid endo: expected "beta": bigint and "splitScalar": function');
-  }
-  return Object.freeze({ ...opts });
-}
-function numToSizedHex(num, size2) {
-  return bytesToHex2(numberToBytesBE(num, size2));
-}
-function weierstrassPoints(opts) {
-  let CURVE = validatePointOpts(opts), { Fp } = CURVE, Fn = Field(CURVE.n, CURVE.nBitLength), toBytes3 = CURVE.toBytes || ((_c, point, _isCompressed) => {
-    let a = point.toAffine();
-    return concatBytes3(Uint8Array.from([4]), Fp.toBytes(a.x), Fp.toBytes(a.y));
-  }), fromBytes = CURVE.fromBytes || ((bytes) => {
-    let tail = bytes.subarray(1), x = Fp.fromBytes(tail.subarray(0, Fp.BYTES)), y = Fp.fromBytes(tail.subarray(Fp.BYTES, 2 * Fp.BYTES));
-    return { x, y };
-  });
-  function weierstrassEquation(x) {
-    let { a, b } = CURVE, x2 = Fp.sqr(x), x3 = Fp.mul(x2, x);
-    return Fp.add(Fp.add(x3, Fp.mul(x, a)), b);
-  }
-  function isValidXY(x, y) {
-    let left = Fp.sqr(y), right = weierstrassEquation(x);
-    return Fp.eql(left, right);
-  }
-  if (!isValidXY(CURVE.Gx, CURVE.Gy))
-    throw new Error("bad curve params: generator point");
-  let _4a3 = Fp.mul(Fp.pow(CURVE.a, _3n2), _4n2), _27b2 = Fp.mul(Fp.sqr(CURVE.b), BigInt(27));
-  if (Fp.is0(Fp.add(_4a3, _27b2)))
-    throw new Error("bad curve params: a or b");
-  function isWithinCurveOrder(num) {
-    return inRange(num, _1n5, CURVE.n);
-  }
-  function normPrivateKeyToScalar(key) {
-    let { allowedPrivateKeyLengths: lengths, nByteLength, wrapPrivateKey, n: N } = CURVE;
-    if (lengths && typeof key != "bigint") {
-      if (isBytes2(key) && (key = bytesToHex2(key)), typeof key != "string" || !lengths.includes(key.length))
-        throw new Error("invalid private key");
-      key = key.padStart(nByteLength * 2, "0");
-    }
-    let num;
-    try {
-      num = typeof key == "bigint" ? key : bytesToNumberBE(ensureBytes("private key", key, nByteLength));
-    } catch {
-      throw new Error("invalid private key, expected hex or " + nByteLength + " bytes, got " + typeof key);
-    }
-    return wrapPrivateKey && (num = mod(num, N)), aInRange("private key", num, _1n5, N), num;
-  }
-  function aprjpoint(other) {
-    if (!(other instanceof Point))
-      throw new Error("ProjectivePoint expected");
-  }
-  let toAffineMemo = memoized((p, iz) => {
-    let { px: x, py: y, pz: z } = p;
-    if (Fp.eql(z, Fp.ONE))
-      return { x, y };
-    let is0 = p.is0();
-    iz == null && (iz = is0 ? Fp.ONE : Fp.inv(z));
-    let ax = Fp.mul(x, iz), ay = Fp.mul(y, iz), zz = Fp.mul(z, iz);
-    if (is0)
-      return { x: Fp.ZERO, y: Fp.ZERO };
-    if (!Fp.eql(zz, Fp.ONE))
-      throw new Error("invZ was invalid");
-    return { x: ax, y: ay };
-  }), assertValidMemo = memoized((p) => {
-    if (p.is0()) {
-      if (CURVE.allowInfinityPoint && !Fp.is0(p.py))
-        return;
-      throw new Error("bad point: ZERO");
-    }
-    let { x, y } = p.toAffine();
-    if (!Fp.isValid(x) || !Fp.isValid(y))
-      throw new Error("bad point: x or y not FE");
-    if (!isValidXY(x, y))
-      throw new Error("bad point: equation left != right");
-    if (!p.isTorsionFree())
-      throw new Error("bad point: not in prime-order subgroup");
-    return !0;
-  });
-  class Point {
-    constructor(px, py, pz) {
-      if (px == null || !Fp.isValid(px))
-        throw new Error("x required");
-      if (py == null || !Fp.isValid(py) || Fp.is0(py))
-        throw new Error("y required");
-      if (pz == null || !Fp.isValid(pz))
-        throw new Error("z required");
-      this.px = px, this.py = py, this.pz = pz, Object.freeze(this);
-    }
-    // Does not validate if the point is on-curve.
-    // Use fromHex instead, or call assertValidity() later.
-    static fromAffine(p) {
-      let { x, y } = p || {};
-      if (!p || !Fp.isValid(x) || !Fp.isValid(y))
-        throw new Error("invalid affine point");
-      if (p instanceof Point)
-        throw new Error("projective point not allowed");
-      let is0 = (i) => Fp.eql(i, Fp.ZERO);
-      return is0(x) && is0(y) ? Point.ZERO : new Point(x, y, Fp.ONE);
-    }
-    get x() {
-      return this.toAffine().x;
-    }
-    get y() {
-      return this.toAffine().y;
-    }
-    /**
-     * Takes a bunch of Projective Points but executes only one
-     * inversion on all of them. Inversion is very slow operation,
-     * so this improves performance massively.
-     * Optimization: converts a list of projective points to a list of identical points with Z=1.
-     */
-    static normalizeZ(points) {
-      let toInv = FpInvertBatch(Fp, points.map((p) => p.pz));
-      return points.map((p, i) => p.toAffine(toInv[i])).map(Point.fromAffine);
-    }
-    /**
-     * Converts hash string or Uint8Array to Point.
-     * @param hex short/long ECDSA hex
-     */
-    static fromHex(hex) {
-      let P = Point.fromAffine(fromBytes(ensureBytes("pointHex", hex)));
-      return P.assertValidity(), P;
-    }
-    // Multiplies generator point by privateKey.
-    static fromPrivateKey(privateKey) {
-      return Point.BASE.multiply(normPrivateKeyToScalar(privateKey));
-    }
-    // Multiscalar Multiplication
-    static msm(points, scalars) {
-      return pippenger(Point, Fn, points, scalars);
-    }
-    // "Private method", don't use it directly
-    _setWindowSize(windowSize) {
-      wnaf.setWindowSize(this, windowSize);
-    }
-    // A point on curve is valid if it conforms to equation.
-    assertValidity() {
-      assertValidMemo(this);
-    }
-    hasEvenY() {
-      let { y } = this.toAffine();
-      if (Fp.isOdd)
-        return !Fp.isOdd(y);
-      throw new Error("Field doesn't support isOdd");
-    }
-    /**
-     * Compare one point to another.
-     */
-    equals(other) {
-      aprjpoint(other);
-      let { px: X1, py: Y1, pz: Z1 } = this, { px: X2, py: Y2, pz: Z2 } = other, U1 = Fp.eql(Fp.mul(X1, Z2), Fp.mul(X2, Z1)), U2 = Fp.eql(Fp.mul(Y1, Z2), Fp.mul(Y2, Z1));
-      return U1 && U2;
-    }
-    /**
-     * Flips point to one corresponding to (x, -y) in Affine coordinates.
-     */
-    negate() {
-      return new Point(this.px, Fp.neg(this.py), this.pz);
-    }
-    // Renes-Costello-Batina exception-free doubling formula.
-    // There is 30% faster Jacobian formula, but it is not complete.
-    // https://eprint.iacr.org/2015/1060, algorithm 3
-    // Cost: 8M + 3S + 3*a + 2*b3 + 15add.
-    double() {
-      let { a, b } = CURVE, b3 = Fp.mul(b, _3n2), { px: X1, py: Y1, pz: Z1 } = this, X3 = Fp.ZERO, Y3 = Fp.ZERO, Z3 = Fp.ZERO, t0 = Fp.mul(X1, X1), t1 = Fp.mul(Y1, Y1), t2 = Fp.mul(Z1, Z1), t3 = Fp.mul(X1, Y1);
-      return t3 = Fp.add(t3, t3), Z3 = Fp.mul(X1, Z1), Z3 = Fp.add(Z3, Z3), X3 = Fp.mul(a, Z3), Y3 = Fp.mul(b3, t2), Y3 = Fp.add(X3, Y3), X3 = Fp.sub(t1, Y3), Y3 = Fp.add(t1, Y3), Y3 = Fp.mul(X3, Y3), X3 = Fp.mul(t3, X3), Z3 = Fp.mul(b3, Z3), t2 = Fp.mul(a, t2), t3 = Fp.sub(t0, t2), t3 = Fp.mul(a, t3), t3 = Fp.add(t3, Z3), Z3 = Fp.add(t0, t0), t0 = Fp.add(Z3, t0), t0 = Fp.add(t0, t2), t0 = Fp.mul(t0, t3), Y3 = Fp.add(Y3, t0), t2 = Fp.mul(Y1, Z1), t2 = Fp.add(t2, t2), t0 = Fp.mul(t2, t3), X3 = Fp.sub(X3, t0), Z3 = Fp.mul(t2, t1), Z3 = Fp.add(Z3, Z3), Z3 = Fp.add(Z3, Z3), new Point(X3, Y3, Z3);
-    }
-    // Renes-Costello-Batina exception-free addition formula.
-    // There is 30% faster Jacobian formula, but it is not complete.
-    // https://eprint.iacr.org/2015/1060, algorithm 1
-    // Cost: 12M + 0S + 3*a + 3*b3 + 23add.
-    add(other) {
-      aprjpoint(other);
-      let { px: X1, py: Y1, pz: Z1 } = this, { px: X2, py: Y2, pz: Z2 } = other, X3 = Fp.ZERO, Y3 = Fp.ZERO, Z3 = Fp.ZERO, a = CURVE.a, b3 = Fp.mul(CURVE.b, _3n2), t0 = Fp.mul(X1, X2), t1 = Fp.mul(Y1, Y2), t2 = Fp.mul(Z1, Z2), t3 = Fp.add(X1, Y1), t4 = Fp.add(X2, Y2);
-      t3 = Fp.mul(t3, t4), t4 = Fp.add(t0, t1), t3 = Fp.sub(t3, t4), t4 = Fp.add(X1, Z1);
-      let t5 = Fp.add(X2, Z2);
-      return t4 = Fp.mul(t4, t5), t5 = Fp.add(t0, t2), t4 = Fp.sub(t4, t5), t5 = Fp.add(Y1, Z1), X3 = Fp.add(Y2, Z2), t5 = Fp.mul(t5, X3), X3 = Fp.add(t1, t2), t5 = Fp.sub(t5, X3), Z3 = Fp.mul(a, t4), X3 = Fp.mul(b3, t2), Z3 = Fp.add(X3, Z3), X3 = Fp.sub(t1, Z3), Z3 = Fp.add(t1, Z3), Y3 = Fp.mul(X3, Z3), t1 = Fp.add(t0, t0), t1 = Fp.add(t1, t0), t2 = Fp.mul(a, t2), t4 = Fp.mul(b3, t4), t1 = Fp.add(t1, t2), t2 = Fp.sub(t0, t2), t2 = Fp.mul(a, t2), t4 = Fp.add(t4, t2), t0 = Fp.mul(t1, t4), Y3 = Fp.add(Y3, t0), t0 = Fp.mul(t5, t4), X3 = Fp.mul(t3, X3), X3 = Fp.sub(X3, t0), t0 = Fp.mul(t3, t1), Z3 = Fp.mul(t5, Z3), Z3 = Fp.add(Z3, t0), new Point(X3, Y3, Z3);
-    }
-    subtract(other) {
-      return this.add(other.negate());
-    }
-    is0() {
-      return this.equals(Point.ZERO);
-    }
-    wNAF(n) {
-      return wnaf.wNAFCached(this, n, Point.normalizeZ);
-    }
-    /**
-     * Non-constant-time multiplication. Uses double-and-add algorithm.
-     * It's faster, but should only be used when you don't care about
-     * an exposed private key e.g. sig verification, which works over *public* keys.
-     */
-    multiplyUnsafe(sc) {
-      let { endo: endo2, n: N } = CURVE;
-      aInRange("scalar", sc, _0n5, N);
-      let I = Point.ZERO;
-      if (sc === _0n5)
-        return I;
-      if (this.is0() || sc === _1n5)
-        return this;
-      if (!endo2 || wnaf.hasPrecomputes(this))
-        return wnaf.wNAFCachedUnsafe(this, sc, Point.normalizeZ);
-      let { k1neg, k1, k2neg, k2 } = endo2.splitScalar(sc), k1p = I, k2p = I, d = this;
-      for (; k1 > _0n5 || k2 > _0n5; )
-        k1 & _1n5 && (k1p = k1p.add(d)), k2 & _1n5 && (k2p = k2p.add(d)), d = d.double(), k1 >>= _1n5, k2 >>= _1n5;
-      return k1neg && (k1p = k1p.negate()), k2neg && (k2p = k2p.negate()), k2p = new Point(Fp.mul(k2p.px, endo2.beta), k2p.py, k2p.pz), k1p.add(k2p);
-    }
-    /**
-     * Constant time multiplication.
-     * Uses wNAF method. Windowed method may be 10% faster,
-     * but takes 2x longer to generate and consumes 2x memory.
-     * Uses precomputes when available.
-     * Uses endomorphism for Koblitz curves.
-     * @param scalar by which the point would be multiplied
-     * @returns New point
-     */
-    multiply(scalar) {
-      let { endo: endo2, n: N } = CURVE;
-      aInRange("scalar", scalar, _1n5, N);
-      let point, fake;
-      if (endo2) {
-        let { k1neg, k1, k2neg, k2 } = endo2.splitScalar(scalar), { p: k1p, f: f1p } = this.wNAF(k1), { p: k2p, f: f2p } = this.wNAF(k2);
-        k1p = wnaf.constTimeNegate(k1neg, k1p), k2p = wnaf.constTimeNegate(k2neg, k2p), k2p = new Point(Fp.mul(k2p.px, endo2.beta), k2p.py, k2p.pz), point = k1p.add(k2p), fake = f1p.add(f2p);
-      } else {
-        let { p, f } = this.wNAF(scalar);
-        point = p, fake = f;
-      }
-      return Point.normalizeZ([point, fake])[0];
-    }
-    /**
-     * Efficiently calculate `aP + bQ`. Unsafe, can expose private key, if used incorrectly.
-     * Not using Strauss-Shamir trick: precomputation tables are faster.
-     * The trick could be useful if both P and Q are not G (not in our case).
-     * @returns non-zero affine point
-     */
-    multiplyAndAddUnsafe(Q, a, b) {
-      let G = Point.BASE, mul = (P, a2) => a2 === _0n5 || a2 === _1n5 || !P.equals(G) ? P.multiplyUnsafe(a2) : P.multiply(a2), sum = mul(this, a).add(mul(Q, b));
-      return sum.is0() ? void 0 : sum;
-    }
-    // Converts Projective point to affine (x, y) coordinates.
-    // Can accept precomputed Z^-1 - for example, from invertBatch.
-    // (x, y, z) ∋ (x=x/z, y=y/z)
-    toAffine(iz) {
-      return toAffineMemo(this, iz);
-    }
-    isTorsionFree() {
-      let { h: cofactor, isTorsionFree } = CURVE;
-      if (cofactor === _1n5)
-        return !0;
-      if (isTorsionFree)
-        return isTorsionFree(Point, this);
-      throw new Error("isTorsionFree() has not been declared for the elliptic curve");
-    }
-    clearCofactor() {
-      let { h: cofactor, clearCofactor } = CURVE;
-      return cofactor === _1n5 ? this : clearCofactor ? clearCofactor(Point, this) : this.multiplyUnsafe(CURVE.h);
-    }
-    toRawBytes(isCompressed = !0) {
-      return abool("isCompressed", isCompressed), this.assertValidity(), toBytes3(Point, this, isCompressed);
-    }
-    toHex(isCompressed = !0) {
-      return abool("isCompressed", isCompressed), bytesToHex2(this.toRawBytes(isCompressed));
-    }
-  }
-  Point.BASE = new Point(CURVE.Gx, CURVE.Gy, Fp.ONE), Point.ZERO = new Point(Fp.ZERO, Fp.ONE, Fp.ZERO);
-  let { endo, nBitLength } = CURVE, wnaf = wNAF(Point, endo ? Math.ceil(nBitLength / 2) : nBitLength);
-  return {
-    CURVE,
-    ProjectivePoint: Point,
-    normPrivateKeyToScalar,
-    weierstrassEquation,
-    isWithinCurveOrder
-  };
-}
-function validateOpts(curve) {
-  let opts = validateBasic(curve);
-  return validateObject(opts, {
-    hash: "hash",
-    hmac: "function",
-    randomBytes: "function"
-  }, {
-    bits2int: "function",
-    bits2int_modN: "function",
-    lowS: "boolean"
-  }), Object.freeze({ lowS: !0, ...opts });
-}
-function weierstrass(curveDef) {
-  let CURVE = validateOpts(curveDef), { Fp, n: CURVE_ORDER, nByteLength, nBitLength } = CURVE, compressedLen = Fp.BYTES + 1, uncompressedLen = 2 * Fp.BYTES + 1;
-  function modN(a) {
-    return mod(a, CURVE_ORDER);
-  }
-  function invN(a) {
-    return invert(a, CURVE_ORDER);
-  }
-  let { ProjectivePoint: Point, normPrivateKeyToScalar, weierstrassEquation, isWithinCurveOrder } = weierstrassPoints({
-    ...CURVE,
-    toBytes(_c, point, isCompressed) {
-      let a = point.toAffine(), x = Fp.toBytes(a.x), cat = concatBytes3;
-      return abool("isCompressed", isCompressed), isCompressed ? cat(Uint8Array.from([point.hasEvenY() ? 2 : 3]), x) : cat(Uint8Array.from([4]), x, Fp.toBytes(a.y));
-    },
-    fromBytes(bytes) {
-      let len = bytes.length, head = bytes[0], tail = bytes.subarray(1);
-      if (len === compressedLen && (head === 2 || head === 3)) {
-        let x = bytesToNumberBE(tail);
-        if (!inRange(x, _1n5, Fp.ORDER))
-          throw new Error("Point is not on curve");
-        let y2 = weierstrassEquation(x), y;
-        try {
-          y = Fp.sqrt(y2);
-        } catch (sqrtError) {
-          let suffix = sqrtError instanceof Error ? ": " + sqrtError.message : "";
-          throw new Error("Point is not on curve" + suffix);
-        }
-        let isYOdd = (y & _1n5) === _1n5;
-        return (head & 1) === 1 !== isYOdd && (y = Fp.neg(y)), { x, y };
-      } else if (len === uncompressedLen && head === 4) {
-        let x = Fp.fromBytes(tail.subarray(0, Fp.BYTES)), y = Fp.fromBytes(tail.subarray(Fp.BYTES, 2 * Fp.BYTES));
-        return { x, y };
-      } else {
-        let cl = compressedLen, ul = uncompressedLen;
-        throw new Error("invalid Point, expected length of " + cl + ", or uncompressed " + ul + ", got " + len);
-      }
-    }
-  });
-  function isBiggerThanHalfOrder(number) {
-    let HALF = CURVE_ORDER >> _1n5;
-    return number > HALF;
-  }
-  function normalizeS(s) {
-    return isBiggerThanHalfOrder(s) ? modN(-s) : s;
-  }
-  let slcNum = (b, from, to) => bytesToNumberBE(b.slice(from, to));
-  class Signature {
-    constructor(r, s, recovery) {
-      aInRange("r", r, _1n5, CURVE_ORDER), aInRange("s", s, _1n5, CURVE_ORDER), this.r = r, this.s = s, recovery != null && (this.recovery = recovery), Object.freeze(this);
-    }
-    // pair (bytes of r, bytes of s)
-    static fromCompact(hex) {
-      let l = nByteLength;
-      return hex = ensureBytes("compactSignature", hex, l * 2), new Signature(slcNum(hex, 0, l), slcNum(hex, l, 2 * l));
-    }
-    // DER encoded ECDSA signature
-    // https://bitcoin.stackexchange.com/questions/57644/what-are-the-parts-of-a-bitcoin-transaction-input-script
-    static fromDER(hex) {
-      let { r, s } = DER.toSig(ensureBytes("DER", hex));
-      return new Signature(r, s);
-    }
-    /**
-     * @todo remove
-     * @deprecated
-     */
-    assertValidity() {
-    }
-    addRecoveryBit(recovery) {
-      return new Signature(this.r, this.s, recovery);
-    }
-    recoverPublicKey(msgHash) {
-      let { r, s, recovery: rec } = this, h = bits2int_modN(ensureBytes("msgHash", msgHash));
-      if (rec == null || ![0, 1, 2, 3].includes(rec))
-        throw new Error("recovery id invalid");
-      let radj = rec === 2 || rec === 3 ? r + CURVE.n : r;
-      if (radj >= Fp.ORDER)
-        throw new Error("recovery id 2 or 3 invalid");
-      let prefix = (rec & 1) === 0 ? "02" : "03", R = Point.fromHex(prefix + numToSizedHex(radj, Fp.BYTES)), ir = invN(radj), u1 = modN(-h * ir), u2 = modN(s * ir), Q = Point.BASE.multiplyAndAddUnsafe(R, u1, u2);
-      if (!Q)
-        throw new Error("point at infinify");
-      return Q.assertValidity(), Q;
-    }
-    // Signatures should be low-s, to prevent malleability.
-    hasHighS() {
-      return isBiggerThanHalfOrder(this.s);
-    }
-    normalizeS() {
-      return this.hasHighS() ? new Signature(this.r, modN(-this.s), this.recovery) : this;
-    }
-    // DER-encoded
-    toDERRawBytes() {
-      return hexToBytes2(this.toDERHex());
-    }
-    toDERHex() {
-      return DER.hexFromSig(this);
-    }
-    // padded bytes of r, then padded bytes of s
-    toCompactRawBytes() {
-      return hexToBytes2(this.toCompactHex());
-    }
-    toCompactHex() {
-      let l = nByteLength;
-      return numToSizedHex(this.r, l) + numToSizedHex(this.s, l);
-    }
-  }
-  let utils = {
-    isValidPrivateKey(privateKey) {
-      try {
-        return normPrivateKeyToScalar(privateKey), !0;
-      } catch {
-        return !1;
-      }
-    },
-    normPrivateKeyToScalar,
-    /**
-     * Produces cryptographically secure private key from random of size
-     * (groupLen + ceil(groupLen / 2)) with modulo bias being negligible.
-     */
-    randomPrivateKey: () => {
-      let length = getMinHashLength(CURVE.n);
-      return mapHashToField(CURVE.randomBytes(length), CURVE.n);
-    },
-    /**
-     * Creates precompute table for an arbitrary EC point. Makes point "cached".
-     * Allows to massively speed-up `point.multiply(scalar)`.
-     * @returns cached point
-     * @example
-     * const fast = utils.precompute(8, ProjectivePoint.fromHex(someonesPubKey));
-     * fast.multiply(privKey); // much faster ECDH now
-     */
-    precompute(windowSize = 8, point = Point.BASE) {
-      return point._setWindowSize(windowSize), point.multiply(BigInt(3)), point;
-    }
-  };
-  function getPublicKey(privateKey, isCompressed = !0) {
-    return Point.fromPrivateKey(privateKey).toRawBytes(isCompressed);
-  }
-  function isProbPub(item) {
-    if (typeof item == "bigint")
-      return !1;
-    if (item instanceof Point)
-      return !0;
-    let len = ensureBytes("key", item).length, fpl = Fp.BYTES, compLen = fpl + 1, uncompLen = 2 * fpl + 1;
-    if (!(CURVE.allowedPrivateKeyLengths || nByteLength === compLen))
-      return len === compLen || len === uncompLen;
-  }
-  function getSharedSecret(privateA, publicB, isCompressed = !0) {
-    if (isProbPub(privateA) === !0)
-      throw new Error("first arg must be private key");
-    if (isProbPub(publicB) === !1)
-      throw new Error("second arg must be public key");
-    return Point.fromHex(publicB).multiply(normPrivateKeyToScalar(privateA)).toRawBytes(isCompressed);
-  }
-  let bits2int = CURVE.bits2int || function(bytes) {
-    if (bytes.length > 8192)
-      throw new Error("input is too large");
-    let num = bytesToNumberBE(bytes), delta = bytes.length * 8 - nBitLength;
-    return delta > 0 ? num >> BigInt(delta) : num;
-  }, bits2int_modN = CURVE.bits2int_modN || function(bytes) {
-    return modN(bits2int(bytes));
-  }, ORDER_MASK = bitMask(nBitLength);
-  function int2octets(num) {
-    return aInRange("num < 2^" + nBitLength, num, _0n5, ORDER_MASK), numberToBytesBE(num, nByteLength);
-  }
-  function prepSig(msgHash, privateKey, opts = defaultSigOpts) {
-    if (["recovered", "canonical"].some((k) => k in opts))
-      throw new Error("sign() legacy options not supported");
-    let { hash: hash2, randomBytes: randomBytes2 } = CURVE, { lowS, prehash, extraEntropy: ent } = opts;
-    lowS == null && (lowS = !0), msgHash = ensureBytes("msgHash", msgHash), validateSigVerOpts(opts), prehash && (msgHash = ensureBytes("prehashed msgHash", hash2(msgHash)));
-    let h1int = bits2int_modN(msgHash), d = normPrivateKeyToScalar(privateKey), seedArgs = [int2octets(d), int2octets(h1int)];
-    if (ent != null && ent !== !1) {
-      let e = ent === !0 ? randomBytes2(Fp.BYTES) : ent;
-      seedArgs.push(ensureBytes("extraEntropy", e));
-    }
-    let seed = concatBytes3(...seedArgs), m = h1int;
-    function k2sig(kBytes) {
-      let k = bits2int(kBytes);
-      if (!isWithinCurveOrder(k))
-        return;
-      let ik = invN(k), q = Point.BASE.multiply(k).toAffine(), r = modN(q.x);
-      if (r === _0n5)
-        return;
-      let s = modN(ik * modN(m + r * d));
-      if (s === _0n5)
-        return;
-      let recovery = (q.x === r ? 0 : 2) | Number(q.y & _1n5), normS = s;
-      return lowS && isBiggerThanHalfOrder(s) && (normS = normalizeS(s), recovery ^= 1), new Signature(r, normS, recovery);
-    }
-    return { seed, k2sig };
-  }
-  let defaultSigOpts = { lowS: CURVE.lowS, prehash: !1 }, defaultVerOpts = { lowS: CURVE.lowS, prehash: !1 };
-  function sign2(msgHash, privKey, opts = defaultSigOpts) {
-    let { seed, k2sig } = prepSig(msgHash, privKey, opts), C = CURVE;
-    return createHmacDrbg(C.hash.outputLen, C.nByteLength, C.hmac)(seed, k2sig);
-  }
-  Point.BASE._setWindowSize(8);
-  function verify(signature, msgHash, publicKey, opts = defaultVerOpts) {
-    let sg = signature;
-    msgHash = ensureBytes("msgHash", msgHash), publicKey = ensureBytes("publicKey", publicKey);
-    let { lowS, prehash, format: format2 } = opts;
-    if (validateSigVerOpts(opts), "strict" in opts)
-      throw new Error("options.strict was renamed to lowS");
-    if (format2 !== void 0 && format2 !== "compact" && format2 !== "der")
-      throw new Error("format must be compact or der");
-    let isHex2 = typeof sg == "string" || isBytes2(sg), isObj = !isHex2 && !format2 && typeof sg == "object" && sg !== null && typeof sg.r == "bigint" && typeof sg.s == "bigint";
-    if (!isHex2 && !isObj)
-      throw new Error("invalid signature, expected Uint8Array, hex string or Signature instance");
-    let _sig, P;
-    try {
-      if (isObj && (_sig = new Signature(sg.r, sg.s)), isHex2) {
-        try {
-          format2 !== "compact" && (_sig = Signature.fromDER(sg));
-        } catch (derError) {
-          if (!(derError instanceof DER.Err))
-            throw derError;
-        }
-        !_sig && format2 !== "der" && (_sig = Signature.fromCompact(sg));
-      }
-      P = Point.fromHex(publicKey);
-    } catch {
-      return !1;
-    }
-    if (!_sig || lowS && _sig.hasHighS())
-      return !1;
-    prehash && (msgHash = CURVE.hash(msgHash));
-    let { r, s } = _sig, h = bits2int_modN(msgHash), is = invN(s), u1 = modN(h * is), u2 = modN(r * is), R = Point.BASE.multiplyAndAddUnsafe(P, u1, u2)?.toAffine();
-    return R ? modN(R.x) === r : !1;
-  }
-  return {
-    CURVE,
-    getPublicKey,
-    getSharedSecret,
-    sign: sign2,
-    verify,
-    ProjectivePoint: Point,
-    Signature,
-    utils
-  };
-}
-var DERErr, DER, _0n5, _1n5, _2n3, _3n2, _4n2, init_weierstrass = __esm({
-  "node_modules/@noble/curves/esm/abstract/weierstrass.js"() {
-    init_curve();
-    init_modular();
-    init_utils2();
-    DERErr = class extends Error {
-      constructor(m = "") {
-        super(m);
-      }
-    }, DER = {
-      // asn.1 DER encoding utils
-      Err: DERErr,
-      // Basic building block is TLV (Tag-Length-Value)
-      _tlv: {
-        encode: (tag, data) => {
-          let { Err: E } = DER;
-          if (tag < 0 || tag > 256)
-            throw new E("tlv.encode: wrong tag");
-          if (data.length & 1)
-            throw new E("tlv.encode: unpadded data");
-          let dataLen = data.length / 2, len = numberToHexUnpadded(dataLen);
-          if (len.length / 2 & 128)
-            throw new E("tlv.encode: long form length too big");
-          let lenLen = dataLen > 127 ? numberToHexUnpadded(len.length / 2 | 128) : "";
-          return numberToHexUnpadded(tag) + lenLen + len + data;
-        },
-        // v - value, l - left bytes (unparsed)
-        decode(tag, data) {
-          let { Err: E } = DER, pos = 0;
-          if (tag < 0 || tag > 256)
-            throw new E("tlv.encode: wrong tag");
-          if (data.length < 2 || data[pos++] !== tag)
-            throw new E("tlv.decode: wrong tlv");
-          let first = data[pos++], isLong = !!(first & 128), length = 0;
-          if (!isLong)
-            length = first;
-          else {
-            let lenLen = first & 127;
-            if (!lenLen)
-              throw new E("tlv.decode(long): indefinite length not supported");
-            if (lenLen > 4)
-              throw new E("tlv.decode(long): byte length is too big");
-            let lengthBytes = data.subarray(pos, pos + lenLen);
-            if (lengthBytes.length !== lenLen)
-              throw new E("tlv.decode: length bytes not complete");
-            if (lengthBytes[0] === 0)
-              throw new E("tlv.decode(long): zero leftmost byte");
-            for (let b of lengthBytes)
-              length = length << 8 | b;
-            if (pos += lenLen, length < 128)
-              throw new E("tlv.decode(long): not minimal encoding");
-          }
-          let v = data.subarray(pos, pos + length);
-          if (v.length !== length)
-            throw new E("tlv.decode: wrong value length");
-          return { v, l: data.subarray(pos + length) };
-        }
-      },
-      // https://crypto.stackexchange.com/a/57734 Leftmost bit of first byte is 'negative' flag,
-      // since we always use positive integers here. It must always be empty:
-      // - add zero byte if exists
-      // - if next byte doesn't have a flag, leading zero is not allowed (minimal encoding)
-      _int: {
-        encode(num) {
-          let { Err: E } = DER;
-          if (num < _0n5)
-            throw new E("integer: negative integers are not allowed");
-          let hex = numberToHexUnpadded(num);
-          if (Number.parseInt(hex[0], 16) & 8 && (hex = "00" + hex), hex.length & 1)
-            throw new E("unexpected DER parsing assertion: unpadded hex");
-          return hex;
-        },
-        decode(data) {
-          let { Err: E } = DER;
-          if (data[0] & 128)
-            throw new E("invalid signature integer: negative");
-          if (data[0] === 0 && !(data[1] & 128))
-            throw new E("invalid signature integer: unnecessary leading zero");
-          return bytesToNumberBE(data);
-        }
-      },
-      toSig(hex) {
-        let { Err: E, _int: int, _tlv: tlv } = DER, data = ensureBytes("signature", hex), { v: seqBytes, l: seqLeftBytes } = tlv.decode(48, data);
-        if (seqLeftBytes.length)
-          throw new E("invalid signature: left bytes after parsing");
-        let { v: rBytes, l: rLeftBytes } = tlv.decode(2, seqBytes), { v: sBytes, l: sLeftBytes } = tlv.decode(2, rLeftBytes);
-        if (sLeftBytes.length)
-          throw new E("invalid signature: left bytes after parsing");
-        return { r: int.decode(rBytes), s: int.decode(sBytes) };
-      },
-      hexFromSig(sig) {
-        let { _tlv: tlv, _int: int } = DER, rs = tlv.encode(2, int.encode(sig.r)), ss = tlv.encode(2, int.encode(sig.s)), seq = rs + ss;
-        return tlv.encode(48, seq);
-      }
-    };
-    _0n5 = BigInt(0), _1n5 = BigInt(1), _2n3 = BigInt(2), _3n2 = BigInt(3), _4n2 = BigInt(4);
-  }
-});
-
-// node_modules/@noble/curves/esm/_shortw_utils.js
-function getHash(hash2) {
-  return {
-    hash: hash2,
-    hmac: (key, ...msgs) => hmac(hash2, key, concatBytes(...msgs)),
-    randomBytes
-  };
-}
-function createCurve(curveDef, defHash) {
-  let create = (hash2) => weierstrass({ ...curveDef, ...getHash(hash2) });
-  return { ...create(defHash), create };
-}
-var init_shortw_utils = __esm({
-  "node_modules/@noble/curves/esm/_shortw_utils.js"() {
-    init_hmac();
-    init_utils();
-    init_weierstrass();
-  }
-});
-
-// node_modules/@noble/curves/esm/secp256k1.js
-function sqrtMod(y) {
-  let P = secp256k1P, _3n3 = BigInt(3), _6n = BigInt(6), _11n = BigInt(11), _22n = BigInt(22), _23n = BigInt(23), _44n = BigInt(44), _88n = BigInt(88), b2 = y * y * y % P, b3 = b2 * b2 * y % P, b6 = pow2(b3, _3n3, P) * b3 % P, b9 = pow2(b6, _3n3, P) * b3 % P, b11 = pow2(b9, _2n4, P) * b2 % P, b22 = pow2(b11, _11n, P) * b11 % P, b44 = pow2(b22, _22n, P) * b22 % P, b88 = pow2(b44, _44n, P) * b44 % P, b176 = pow2(b88, _88n, P) * b88 % P, b220 = pow2(b176, _44n, P) * b44 % P, b223 = pow2(b220, _3n3, P) * b3 % P, t1 = pow2(b223, _23n, P) * b22 % P, t2 = pow2(t1, _6n, P) * b2 % P, root = pow2(t2, _2n4, P);
-  if (!Fpk1.eql(Fpk1.sqr(root), y))
-    throw new Error("Cannot find square root");
-  return root;
-}
-var secp256k1P, secp256k1N, _0n6, _1n6, _2n4, divNearest, Fpk1, secp256k1, init_secp256k1 = __esm({
-  "node_modules/@noble/curves/esm/secp256k1.js"() {
-    init_sha2();
-    init_shortw_utils();
-    init_modular();
-    secp256k1P = BigInt("0xfffffffffffffffffffffffffffffffffffffffffffffffffffffffefffffc2f"), secp256k1N = BigInt("0xfffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364141"), _0n6 = BigInt(0), _1n6 = BigInt(1), _2n4 = BigInt(2), divNearest = (a, b) => (a + b / _2n4) / b;
-    Fpk1 = Field(secp256k1P, void 0, void 0, { sqrt: sqrtMod }), secp256k1 = createCurve({
-      a: _0n6,
-      b: BigInt(7),
-      Fp: Fpk1,
-      n: secp256k1N,
-      Gx: BigInt("55066263022277343669578718895168534326250603453777594175500187360389116729240"),
-      Gy: BigInt("32670510020758816978083085130507043184471273380659243275938904335757337482424"),
-      h: BigInt(1),
-      lowS: !0,
-      // Allow only low-S signatures by default in sign() and verify()
-      endo: {
-        // Endomorphism, see above
-        beta: BigInt("0x7ae96a2b657c07106e64479eac3434e99cf0497512f58995c1396c28719501ee"),
-        splitScalar: (k) => {
-          let n = secp256k1N, a1 = BigInt("0x3086d221a7d46bcde86c90e49284eb15"), b1 = -_1n6 * BigInt("0xe4437ed6010e88286f547fa90abfe4c3"), a2 = BigInt("0x114ca50f7a8e2f3f657c1108d9d44cfd8"), b2 = a1, POW_2_128 = BigInt("0x100000000000000000000000000000000"), c1 = divNearest(b2 * k, n), c2 = divNearest(-b1 * k, n), k1 = mod(k - c1 * a1 - c2 * a2, n), k2 = mod(-c1 * b1 - c2 * b2, n), k1neg = k1 > POW_2_128, k2neg = k2 > POW_2_128;
-          if (k1neg && (k1 = n - k1), k2neg && (k2 = n - k2), k1 > POW_2_128 || k2 > POW_2_128)
-            throw new Error("splitScalar: Endomorphism failed, k=" + k);
-          return { k1neg, k1, k2neg, k2 };
-        }
-      }
-    }, sha256);
-  }
-});
-
 // node_modules/@nymproject/mix-tunnel/dist/esm/index.js
 function decodeBase64(base64, enableUnicode) {
   var binaryString = atob(base64);
@@ -3997,831 +2387,276 @@ var mixFetch = async (input, init) => {
   })(), signal);
 };
 
-// node_modules/viem/_esm/accounts/utils/publicKeyToAddress.js
-init_base();
-init_getAddress();
-init_keccak256();
-function publicKeyToAddress(publicKey) {
-  if (publicKey.length !== 132 || !publicKey.startsWith("0x04"))
-    throw new InvalidPublicKeyError({ publicKey });
-  let address = keccak256(`0x${publicKey.substring(4)}`).substring(26);
-  return checksumAddress(`0x${address}`);
-}
-var InvalidPublicKeyError = class extends BaseError {
-  constructor({ publicKey }) {
-    super(`Public key "${publicKey}" is invalid.`, {
-      metaMessages: [
-        "- Public key must be uncompressed: 65 bytes with a `0x04` prefix."
-      ],
-      name: "publicKeyToAddress.InvalidPublicKeyError"
-    });
-  }
-};
-
-// node_modules/viem/_esm/utils/authorization/hashAuthorization.js
+// node_modules/viem/_esm/utils/abi/parseEventLogs.js
+init_isAddressEqual();
 init_concat();
+init_pad();
+init_size();
 init_toBytes();
 init_toHex();
 
-// node_modules/viem/_esm/utils/encoding/toRlp.js
-init_base();
-init_cursor2();
-init_toBytes();
-init_toHex();
-function toRlp(bytes, to = "hex") {
-  if (to === "hex")
-    return ["0x", encodeHex(bytes)].join("");
-  let encodable = getEncodable(bytes), cursor = createCursor(new Uint8Array(encodable.length));
-  return encodable.encode(cursor), to === "hex" ? bytesToHex(cursor.bytes) : cursor.bytes;
-}
-var hexRegex = /^0x[0-9a-fA-F]*$/;
-function encodeHex(value) {
-  if (Array.isArray(value)) {
-    let body2 = "";
-    for (let item of value)
-      body2 += encodeHex(item);
-    return encodeHexPrefix(body2.length / 2, 192) + body2;
-  }
-  let body = (() => {
-    if (typeof value == "string" && hexRegex.test(value)) {
-      let hex = value.slice(2).toLowerCase();
-      return hex.length % 2 ? `0${hex}` : hex;
-    }
-    if (value instanceof Uint8Array)
-      return bytesToHex(value).slice(2);
-  })();
-  if (body === void 0) {
-    let encodable = getEncodableBytes(value), cursor = createCursor(new Uint8Array(encodable.length));
-    return encodable.encode(cursor), bytesToHex(cursor.bytes).slice(2);
-  }
-  return body.length === 2 && body < "80" ? body : encodeHexPrefix(body.length / 2, 128) + body;
-}
-function encodeHexPrefix(length, offset) {
-  if (length <= 55)
-    return (offset + length).toString(16);
-  let size2 = getSizeOfLength(length);
-  return (offset + 55 + size2).toString(16) + length.toString(16).padStart(size2 * 2, "0");
-}
-function getEncodable(bytes) {
-  return Array.isArray(bytes) ? getEncodableList(bytes.map((x) => getEncodable(x))) : getEncodableBytes(bytes);
-}
-function getEncodableList(list) {
-  let bodyLength = list.reduce((acc, x) => acc + x.length, 0), sizeOfBodyLength = getSizeOfLength(bodyLength);
-  return {
-    length: bodyLength <= 55 ? 1 + bodyLength : 1 + sizeOfBodyLength + bodyLength,
-    encode(cursor) {
-      bodyLength <= 55 ? cursor.pushByte(192 + bodyLength) : (cursor.pushByte(247 + sizeOfBodyLength), sizeOfBodyLength === 1 ? cursor.pushUint8(bodyLength) : sizeOfBodyLength === 2 ? cursor.pushUint16(bodyLength) : sizeOfBodyLength === 3 ? cursor.pushUint24(bodyLength) : cursor.pushUint32(bodyLength));
-      for (let { encode: encode2 } of list)
-        encode2(cursor);
-    }
+// node_modules/viem/_esm/utils/formatters/log.js
+function formatLog(log2, { args, eventName } = {}) {
+  let result = {
+    ...log2,
+    blockHash: log2.blockHash ? log2.blockHash : null,
+    blockNumber: log2.blockNumber ? BigInt(log2.blockNumber) : null,
+    blockTimestamp: log2.blockTimestamp ? BigInt(log2.blockTimestamp) : log2.blockTimestamp === null ? null : void 0,
+    logIndex: log2.logIndex ? Number(log2.logIndex) : null,
+    transactionHash: log2.transactionHash ? log2.transactionHash : null,
+    transactionIndex: log2.transactionIndex ? Number(log2.transactionIndex) : null
   };
-}
-function getEncodableBytes(bytesOrHex) {
-  let bytes = typeof bytesOrHex == "string" ? hexToBytes(bytesOrHex) : bytesOrHex, sizeOfBytesLength = getSizeOfLength(bytes.length);
-  return {
-    length: bytes.length === 1 && bytes[0] < 128 ? 1 : bytes.length <= 55 ? 1 + bytes.length : 1 + sizeOfBytesLength + bytes.length,
-    encode(cursor) {
-      bytes.length === 1 && bytes[0] < 128 ? cursor.pushBytes(bytes) : bytes.length <= 55 ? (cursor.pushByte(128 + bytes.length), cursor.pushBytes(bytes)) : (cursor.pushByte(183 + sizeOfBytesLength), sizeOfBytesLength === 1 ? cursor.pushUint8(bytes.length) : sizeOfBytesLength === 2 ? cursor.pushUint16(bytes.length) : sizeOfBytesLength === 3 ? cursor.pushUint24(bytes.length) : cursor.pushUint32(bytes.length), cursor.pushBytes(bytes));
-    }
-  };
-}
-function getSizeOfLength(length) {
-  if (length < 2 ** 8)
-    return 1;
-  if (length < 2 ** 16)
-    return 2;
-  if (length < 2 ** 24)
-    return 3;
-  if (length < 2 ** 32)
-    return 4;
-  throw new BaseError("Length is too large.");
+  return eventName && (result.args = args, result.eventName = eventName), result;
 }
 
-// node_modules/viem/_esm/utils/authorization/hashAuthorization.js
+// node_modules/viem/_esm/utils/abi/parseEventLogs.js
 init_keccak256();
-function hashAuthorization(parameters) {
-  let { chainId, nonce, to } = parameters, address = parameters.contractAddress ?? parameters.address, hash2 = keccak256(concatHex([
-    "0x05",
-    toRlp([
-      chainId ? numberToHex(chainId) : "0x",
-      address,
-      nonce ? numberToHex(nonce) : "0x"
-    ])
-  ]));
-  return to === "bytes" ? hexToBytes(hash2) : hash2;
-}
-
-// node_modules/viem/_esm/utils/blob/blobsToCommitments.js
-init_toBytes();
-init_toHex();
-function blobsToCommitments(parameters) {
-  let { kzg } = parameters, to = parameters.to ?? (typeof parameters.blobs[0] == "string" ? "hex" : "bytes"), blobs = typeof parameters.blobs[0] == "string" ? parameters.blobs.map((x) => hexToBytes(x)) : parameters.blobs, commitments = [];
-  for (let blob of blobs)
-    commitments.push(Uint8Array.from(kzg.blobToKzgCommitment(blob)));
-  return to === "bytes" ? commitments : commitments.map((x) => bytesToHex(x));
-}
-
-// node_modules/viem/_esm/utils/blob/blobsToProofs.js
-init_toBytes();
-init_toHex();
-function blobsToProofs(parameters) {
-  let { kzg } = parameters, to = parameters.to ?? (typeof parameters.blobs[0] == "string" ? "hex" : "bytes"), blobs = typeof parameters.blobs[0] == "string" ? parameters.blobs.map((x) => hexToBytes(x)) : parameters.blobs, commitments = typeof parameters.commitments[0] == "string" ? parameters.commitments.map((x) => hexToBytes(x)) : parameters.commitments, proofs = [];
-  for (let i = 0; i < blobs.length; i++) {
-    let blob = blobs[i], commitment = commitments[i];
-    proofs.push(Uint8Array.from(kzg.computeBlobKzgProof(blob, commitment)));
-  }
-  return to === "bytes" ? proofs : proofs.map((x) => bytesToHex(x));
-}
-
-// node_modules/viem/_esm/utils/blob/commitmentToVersionedHash.js
-init_toHex();
-
-// node_modules/@noble/hashes/esm/sha256.js
-init_sha2();
-var sha2562 = sha256;
-
-// node_modules/viem/_esm/utils/hash/sha256.js
-init_isHex();
-init_toBytes();
-init_toHex();
-function sha2563(value, to_) {
-  let to = to_ || "hex", bytes = sha2562(isHex(value, { strict: !1 }) ? toBytes(value) : value);
-  return to === "bytes" ? bytes : toHex(bytes);
-}
-
-// node_modules/viem/_esm/utils/blob/commitmentToVersionedHash.js
-function commitmentToVersionedHash(parameters) {
-  let { commitment, version: version2 = 1 } = parameters, to = parameters.to ?? (typeof commitment == "string" ? "hex" : "bytes"), versionedHash = sha2563(commitment, "bytes");
-  return versionedHash.set([version2], 0), to === "bytes" ? versionedHash : bytesToHex(versionedHash);
-}
-
-// node_modules/viem/_esm/utils/blob/commitmentsToVersionedHashes.js
-function commitmentsToVersionedHashes(parameters) {
-  let { commitments, version: version2 } = parameters, to = parameters.to ?? (typeof commitments[0] == "string" ? "hex" : "bytes"), hashes = [];
-  for (let commitment of commitments)
-    hashes.push(commitmentToVersionedHash({
-      commitment,
-      to,
-      version: version2
-    }));
-  return hashes;
-}
-
-// node_modules/viem/_esm/errors/blob.js
-init_base();
-var BlobSizeTooLargeError = class extends BaseError {
-  constructor({ maxSize, size: size2 }) {
-    super("Blob size is too large.", {
-      metaMessages: [`Max: ${maxSize} bytes`, `Given: ${size2} bytes`],
-      name: "BlobSizeTooLargeError"
-    });
-  }
-}, EmptyBlobError = class extends BaseError {
-  constructor() {
-    super("Blob data must not be empty.", { name: "EmptyBlobError" });
-  }
-}, InvalidVersionedHashSizeError = class extends BaseError {
-  constructor({ hash: hash2, size: size2 }) {
-    super(`Versioned hash "${hash2}" size is invalid.`, {
-      metaMessages: ["Expected: 32", `Received: ${size2}`],
-      name: "InvalidVersionedHashSizeError"
-    });
-  }
-}, InvalidVersionedHashVersionError = class extends BaseError {
-  constructor({ hash: hash2, version: version2 }) {
-    super(`Versioned hash "${hash2}" version is invalid.`, {
-      metaMessages: [
-        `Expected: ${1}`,
-        `Received: ${version2}`
-      ],
-      name: "InvalidVersionedHashVersionError"
-    });
-  }
-};
-
-// node_modules/viem/_esm/utils/blob/toBlobs.js
-init_cursor2();
-init_size();
-init_toBytes();
-init_toHex();
-function toBlobs(parameters) {
-  let to = parameters.to ?? (typeof parameters.data == "string" ? "hex" : "bytes"), data = typeof parameters.data == "string" ? hexToBytes(parameters.data) : parameters.data, size_ = size(data);
-  if (!size_)
-    throw new EmptyBlobError();
-  if (size_ > 761855)
-    throw new BlobSizeTooLargeError({
-      maxSize: 761855,
-      size: size_
-    });
-  let blobs = [], active = !0, position = 0;
-  for (; active; ) {
-    let blob = createCursor(new Uint8Array(131072)), size2 = 0;
-    for (; size2 < 4096; ) {
-      let bytes = data.slice(position, position + 31);
-      if (blob.pushByte(0), blob.pushBytes(bytes), bytes.length < 31) {
-        blob.pushByte(128), active = !1;
-        break;
-      }
-      size2++, position += 31;
-    }
-    blobs.push(blob);
-  }
-  return to === "bytes" ? blobs.map((x) => x.bytes) : blobs.map((x) => bytesToHex(x.bytes));
-}
-
-// node_modules/viem/_esm/utils/blob/toBlobSidecars.js
-function toBlobSidecars(parameters) {
-  let { data, kzg, to } = parameters, blobs = parameters.blobs ?? toBlobs({ data, to }), commitments = parameters.commitments ?? blobsToCommitments({ blobs, kzg, to }), proofs = parameters.proofs ?? blobsToProofs({ blobs, commitments, kzg, to }), sidecars = [];
-  for (let i = 0; i < blobs.length; i++)
-    sidecars.push({
-      blob: blobs[i],
-      commitment: commitments[i],
-      proof: proofs[i]
-    });
-  return sidecars;
-}
-
-// node_modules/viem/_esm/utils/transaction/getTransactionType.js
-init_transaction();
-function getTransactionType(transaction2) {
-  if (transaction2.type)
-    return transaction2.type;
-  if (typeof transaction2.authorizationList < "u")
-    return "eip7702";
-  if (typeof transaction2.blobs < "u" || typeof transaction2.blobVersionedHashes < "u" || typeof transaction2.maxFeePerBlobGas < "u" || typeof transaction2.sidecars < "u")
-    return "eip4844";
-  if (typeof transaction2.maxFeePerGas < "u" || typeof transaction2.maxPriorityFeePerGas < "u")
-    return "eip1559";
-  if (typeof transaction2.gasPrice < "u")
-    return typeof transaction2.accessList < "u" ? "eip2930" : "legacy";
-  throw new InvalidSerializableTransactionError({ transaction: transaction2 });
-}
-
-// node_modules/viem/_esm/utils/authorization/serializeAuthorizationList.js
-init_toHex();
-
-// node_modules/viem/_esm/utils/transaction/serializeTransaction.js
-init_transaction();
-init_concat();
-init_trim();
-init_toHex();
-
-// node_modules/viem/_esm/utils/transaction/assertTransaction.js
-init_number();
-init_address();
-init_base();
-init_chain();
-init_encoding();
-init_node();
-init_isAddress();
-init_size();
-init_slice();
-init_fromHex();
-function assertTransactionEIP7702(transaction2) {
-  let { authorizationList } = transaction2;
-  if (authorizationList)
-    for (let authorization of authorizationList) {
-      let { chainId } = authorization, address = authorization.address;
-      if (!isAddress(address))
-        throw new InvalidAddressError({ address });
-      if (chainId < 0)
-        throw new InvalidChainIdError({ chainId });
-    }
-  assertTransactionEIP1559(transaction2);
-}
-function assertTransactionEIP4844(transaction2) {
-  let { blobVersionedHashes } = transaction2;
-  if (blobVersionedHashes) {
-    if (blobVersionedHashes.length === 0)
-      throw new EmptyBlobError();
-    for (let hash2 of blobVersionedHashes) {
-      let size_ = size(hash2), version2 = hexToNumber(slice(hash2, 0, 1));
-      if (size_ !== 32)
-        throw new InvalidVersionedHashSizeError({ hash: hash2, size: size_ });
-      if (version2 !== 1)
-        throw new InvalidVersionedHashVersionError({
-          hash: hash2,
-          version: version2
-        });
-    }
-  }
-  assertTransactionEIP1559(transaction2);
-}
-function assertTransactionEIP1559(transaction2) {
-  let { chainId, maxPriorityFeePerGas, maxFeePerGas, to } = transaction2;
-  if (chainId <= 0)
-    throw new InvalidChainIdError({ chainId });
-  if (to && !isAddress(to))
-    throw new InvalidAddressError({ address: to });
-  if (maxFeePerGas && maxFeePerGas > maxUint256)
-    throw new FeeCapTooHighError({ maxFeePerGas });
-  if (assertUint256(transaction2.gas), assertUint256(transaction2.value), typeof maxPriorityFeePerGas == "bigint" && typeof maxFeePerGas == "bigint" && maxPriorityFeePerGas > maxFeePerGas)
-    throw new TipAboveFeeCapError({ maxFeePerGas, maxPriorityFeePerGas });
-}
-function assertTransactionEIP2930(transaction2) {
-  let { chainId, maxPriorityFeePerGas, gasPrice, maxFeePerGas, to } = transaction2;
-  if (chainId <= 0)
-    throw new InvalidChainIdError({ chainId });
-  if (to && !isAddress(to))
-    throw new InvalidAddressError({ address: to });
-  if (maxPriorityFeePerGas || maxFeePerGas)
-    throw new BaseError("`maxFeePerGas`/`maxPriorityFeePerGas` is not a valid EIP-2930 Transaction attribute.");
-  if (gasPrice && gasPrice > maxUint256)
-    throw new FeeCapTooHighError({ maxFeePerGas: gasPrice });
-  assertUint256(transaction2.gas), assertUint256(transaction2.value);
-}
-function assertTransactionLegacy(transaction2) {
-  let { chainId, maxPriorityFeePerGas, gasPrice, maxFeePerGas, to } = transaction2;
-  if (to && !isAddress(to))
-    throw new InvalidAddressError({ address: to });
-  if (typeof chainId < "u" && chainId <= 0)
-    throw new InvalidChainIdError({ chainId });
-  if (maxPriorityFeePerGas || maxFeePerGas)
-    throw new BaseError("`maxFeePerGas`/`maxPriorityFeePerGas` is not a valid Legacy Transaction attribute.");
-  if (gasPrice && gasPrice > maxUint256)
-    throw new FeeCapTooHighError({ maxFeePerGas: gasPrice });
-  assertUint256(transaction2.gas), assertUint256(transaction2.value);
-}
-function assertUint256(value) {
-  if (typeof value == "bigint" && value > maxUint256)
-    throw new IntegerOutOfRangeError({
-      max: maxUint256.toString(),
-      min: "0",
-      size: 32,
-      value: value.toString()
-    });
-}
-
-// node_modules/viem/_esm/utils/transaction/serializeAccessList.js
-init_address();
-init_transaction();
-init_isAddress();
-function serializeAccessList(accessList) {
-  if (!accessList || accessList.length === 0)
-    return [];
-  let serializedAccessList = [];
-  for (let i = 0; i < accessList.length; i++) {
-    let { address, storageKeys } = accessList[i];
-    for (let j = 0; j < storageKeys.length; j++)
-      if (storageKeys[j].length - 2 !== 64)
-        throw new InvalidStorageKeySizeError({ storageKey: storageKeys[j] });
-    if (!isAddress(address, { strict: !1 }))
-      throw new InvalidAddressError({ address });
-    serializedAccessList.push([address, storageKeys]);
-  }
-  return serializedAccessList;
-}
-
-// node_modules/viem/_esm/utils/transaction/serializeTransaction.js
-function serializeTransaction(transaction2, signature) {
-  let type = getTransactionType(transaction2);
-  return type === "eip1559" ? serializeTransactionEIP1559(transaction2, signature) : type === "eip2930" ? serializeTransactionEIP2930(transaction2, signature) : type === "eip4844" ? serializeTransactionEIP4844(transaction2, signature) : type === "eip7702" ? serializeTransactionEIP7702(transaction2, signature) : serializeTransactionLegacy(transaction2, signature);
-}
-function serializeTransactionEIP7702(transaction2, signature) {
-  let { authorizationList, chainId, gas, nonce, to, value, maxFeePerGas, maxPriorityFeePerGas, accessList, data } = transaction2;
-  assertTransactionEIP7702(transaction2);
-  let serializedAccessList = serializeAccessList(accessList), serializedAuthorizationList = serializeAuthorizationList(authorizationList);
-  return concatHex([
-    "0x04",
-    toRlp([
-      numberToHex(chainId),
-      nonce ? numberToHex(nonce) : "0x",
-      maxPriorityFeePerGas ? numberToHex(maxPriorityFeePerGas) : "0x",
-      maxFeePerGas ? numberToHex(maxFeePerGas) : "0x",
-      gas ? numberToHex(gas) : "0x",
-      to ?? "0x",
-      value ? numberToHex(value) : "0x",
-      data ?? "0x",
-      serializedAccessList,
-      serializedAuthorizationList,
-      ...toYParitySignatureArray(transaction2, signature)
-    ])
-  ]);
-}
-function serializeTransactionEIP4844(transaction2, signature) {
-  let { chainId, gas, nonce, to, value, maxFeePerBlobGas, maxFeePerGas, maxPriorityFeePerGas, accessList, data } = transaction2;
-  assertTransactionEIP4844(transaction2);
-  let blobVersionedHashes = transaction2.blobVersionedHashes, sidecars = transaction2.sidecars;
-  if (transaction2.blobs && (typeof blobVersionedHashes > "u" || typeof sidecars > "u")) {
-    let blobs2 = typeof transaction2.blobs[0] == "string" ? transaction2.blobs : transaction2.blobs.map((x) => bytesToHex(x)), kzg = transaction2.kzg, commitments2 = blobsToCommitments({
-      blobs: blobs2,
-      kzg
-    });
-    if (typeof blobVersionedHashes > "u" && (blobVersionedHashes = commitmentsToVersionedHashes({
-      commitments: commitments2
-    })), typeof sidecars > "u") {
-      let proofs2 = blobsToProofs({ blobs: blobs2, commitments: commitments2, kzg });
-      sidecars = toBlobSidecars({ blobs: blobs2, commitments: commitments2, proofs: proofs2 });
-    }
-  }
-  let serializedAccessList = serializeAccessList(accessList), serializedTransaction = [
-    numberToHex(chainId),
-    nonce ? numberToHex(nonce) : "0x",
-    maxPriorityFeePerGas ? numberToHex(maxPriorityFeePerGas) : "0x",
-    maxFeePerGas ? numberToHex(maxFeePerGas) : "0x",
-    gas ? numberToHex(gas) : "0x",
-    to ?? "0x",
-    value ? numberToHex(value) : "0x",
-    data ?? "0x",
-    serializedAccessList,
-    maxFeePerBlobGas ? numberToHex(maxFeePerBlobGas) : "0x",
-    blobVersionedHashes ?? [],
-    ...toYParitySignatureArray(transaction2, signature)
-  ], blobs = [], commitments = [], proofs = [];
-  if (sidecars)
-    for (let i = 0; i < sidecars.length; i++) {
-      let { blob, commitment, proof } = sidecars[i];
-      blobs.push(blob), commitments.push(commitment), proofs.push(proof);
-    }
-  return concatHex([
-    "0x03",
-    sidecars ? (
-      // If sidecars are enabled, envelope turns into a "wrapper":
-      toRlp([serializedTransaction, blobs, commitments, proofs])
-    ) : (
-      // If sidecars are disabled, standard envelope is used:
-      toRlp(serializedTransaction)
-    )
-  ]);
-}
-function serializeTransactionEIP1559(transaction2, signature) {
-  let { chainId, gas, nonce, to, value, maxFeePerGas, maxPriorityFeePerGas, accessList, data } = transaction2;
-  assertTransactionEIP1559(transaction2);
-  let serializedAccessList = serializeAccessList(accessList), serializedTransaction = [
-    numberToHex(chainId),
-    nonce ? numberToHex(nonce) : "0x",
-    maxPriorityFeePerGas ? numberToHex(maxPriorityFeePerGas) : "0x",
-    maxFeePerGas ? numberToHex(maxFeePerGas) : "0x",
-    gas ? numberToHex(gas) : "0x",
-    to ?? "0x",
-    value ? numberToHex(value) : "0x",
-    data ?? "0x",
-    serializedAccessList,
-    ...toYParitySignatureArray(transaction2, signature)
-  ];
-  return concatHex([
-    "0x02",
-    toRlp(serializedTransaction)
-  ]);
-}
-function serializeTransactionEIP2930(transaction2, signature) {
-  let { chainId, gas, data, nonce, to, value, accessList, gasPrice } = transaction2;
-  assertTransactionEIP2930(transaction2);
-  let serializedAccessList = serializeAccessList(accessList), serializedTransaction = [
-    numberToHex(chainId),
-    nonce ? numberToHex(nonce) : "0x",
-    gasPrice ? numberToHex(gasPrice) : "0x",
-    gas ? numberToHex(gas) : "0x",
-    to ?? "0x",
-    value ? numberToHex(value) : "0x",
-    data ?? "0x",
-    serializedAccessList,
-    ...toYParitySignatureArray(transaction2, signature)
-  ];
-  return concatHex([
-    "0x01",
-    toRlp(serializedTransaction)
-  ]);
-}
-function serializeTransactionLegacy(transaction2, signature_) {
-  let { chainId = 0, gas, data, nonce, to, value, gasPrice } = transaction2, signature = signature_ ?? (typeof transaction2.r < "u" && typeof transaction2.s < "u" && typeof transaction2.v < "u" ? { r: transaction2.r, s: transaction2.s, v: transaction2.v } : void 0);
-  assertTransactionLegacy(transaction2);
-  let serializedTransaction = [
-    nonce ? numberToHex(nonce) : "0x",
-    gasPrice ? numberToHex(gasPrice) : "0x",
-    gas ? numberToHex(gas) : "0x",
-    to ?? "0x",
-    value ? numberToHex(value) : "0x",
-    data ?? "0x"
-  ];
-  if (signature) {
-    let v = (() => {
-      if (signature.v >= 35n)
-        return (signature.v - 35n) / 2n > 0 ? signature.v : 27n + (signature.v === 35n ? 0n : 1n);
-      if (chainId > 0)
-        return BigInt(chainId * 2) + BigInt(35n + signature.v - 27n);
-      let v2 = 27n + (signature.v === 27n ? 0n : 1n);
-      if (signature.v !== v2)
-        throw new InvalidLegacyVError({ v: signature.v });
-      return v2;
-    })(), r = trim(signature.r), s = trim(signature.s);
-    serializedTransaction = [
-      ...serializedTransaction,
-      numberToHex(v),
-      r === "0x00" ? "0x" : r,
-      s === "0x00" ? "0x" : s
-    ];
-  } else chainId > 0 && (serializedTransaction = [
-    ...serializedTransaction,
-    numberToHex(chainId),
-    "0x",
-    "0x"
-  ]);
-  return toRlp(serializedTransaction);
-}
-function toYParitySignatureArray(transaction2, signature_) {
-  let signature = signature_ ?? transaction2, { v, yParity } = signature;
-  if (typeof signature.r > "u")
-    return [];
-  if (typeof signature.s > "u")
-    return [];
-  if (typeof v > "u" && typeof yParity > "u")
-    return [];
-  let r = trim(signature.r), s = trim(signature.s);
-  return [typeof yParity == "number" ? yParity ? numberToHex(1) : "0x" : v === 0n ? "0x" : v === 1n ? numberToHex(1) : v === 27n ? "0x" : numberToHex(1), r === "0x00" ? "0x" : r, s === "0x00" ? "0x" : s];
-}
-
-// node_modules/viem/_esm/utils/authorization/serializeAuthorizationList.js
-function serializeAuthorizationList(authorizationList) {
-  if (!authorizationList || authorizationList.length === 0)
-    return [];
-  let serializedAuthorizationList = [];
-  for (let authorization of authorizationList) {
-    let { chainId, nonce, ...signature } = authorization, contractAddress = authorization.address, signatureArray = toYParitySignatureArray({}, signature);
-    signatureArray.length > 0 && signature.yParity && (signatureArray[0] = toHex(signature.yParity)), serializedAuthorizationList.push([
-      chainId ? toHex(chainId) : "0x",
-      contractAddress,
-      nonce ? toHex(nonce) : "0x",
-      ...signatureArray
-    ]);
-  }
-  return serializedAuthorizationList;
-}
-
-// node_modules/viem/_esm/utils/signature/hashMessage.js
-init_keccak256();
-
-// node_modules/viem/_esm/constants/strings.js
-var presignMessagePrefix = `Ethereum Signed Message:
-`;
-
-// node_modules/viem/_esm/utils/signature/toPrefixedMessage.js
-init_concat();
-init_size();
-init_toHex();
-function toPrefixedMessage(message_) {
-  let message = typeof message_ == "string" ? stringToHex(message_) : typeof message_.raw == "string" ? message_.raw.length % 2 ? `0x0${message_.raw.slice(2)}` : message_.raw : bytesToHex(message_.raw), prefix = stringToHex(`${presignMessagePrefix}${size(message)}`);
-  return concat([prefix, message]);
-}
-
-// node_modules/viem/_esm/utils/signature/hashMessage.js
-function hashMessage(message, to_) {
-  return keccak256(toPrefixedMessage(message), to_);
-}
-
-// node_modules/viem/_esm/utils/signature/hashTypedData.js
-init_encodeAbiParameters();
-init_concat();
-init_toHex();
-init_keccak256();
-
-// node_modules/viem/_esm/utils/typedData.js
-init_abi();
-init_address();
-
-// node_modules/viem/_esm/errors/typedData.js
-init_stringify();
-init_base();
-var InvalidDomainError = class extends BaseError {
-  constructor({ domain }) {
-    super(`Invalid domain "${stringify(domain)}".`, {
-      metaMessages: ["Must be a valid EIP-712 domain."],
-      name: "InvalidDomainError"
-    });
-  }
-}, InvalidPrimaryTypeError = class extends BaseError {
-  constructor({ primaryType, types }) {
-    super(`Invalid primary type \`${primaryType}\` must be one of \`${JSON.stringify(Object.keys(types))}\`.`, {
-      docsPath: "/api/glossary/Errors#typeddatainvalidprimarytypeerror",
-      metaMessages: ["Check that the primary type is a key in `types`."],
-      name: "InvalidPrimaryTypeError"
-    });
-  }
-}, InvalidStringValueError = class extends BaseError {
-  constructor({ value }) {
-    let type = Array.isArray(value) ? "array" : value instanceof Uint8Array ? "Uint8Array" : typeof value, shown = typeof value == "bigint" ? ` \`${value}n\`` : typeof value == "number" || typeof value == "boolean" ? ` \`${value}\`` : "";
-    super(`Expected a string, got ${type}${shown}.`, {
-      name: "InvalidStringValueError"
-    });
-  }
-}, InvalidStructTypeError = class extends BaseError {
-  constructor({ type }) {
-    super(`Struct type "${type}" is invalid.`, {
-      metaMessages: [
-        'Struct type must contain only letters, digits, "_", "$" and ":", and must not be a Solidity type.'
-      ],
-      name: "InvalidStructTypeError"
-    });
-  }
-}, InvalidTypedDataTypeError = class extends BaseError {
-  constructor({ type }) {
-    let isAlias = /^u?int(\[[0-9]*\])*$/.test(type);
-    super(`Type "${type}" is not a valid EIP-712 type.`, {
-      metaMessages: isAlias ? [`Use "${type.replace(/^(u?int)/, "$&256")}" instead.`] : void 0,
-      name: "InvalidTypedDataTypeError"
-    });
-  }
-};
-
-// node_modules/viem/_esm/utils/typedData.js
-init_isAddress();
-init_size();
-init_toHex();
+init_toEventSelector();
 init_regex2();
-function validateTypedData(parameters) {
-  let { domain, message, primaryType, types } = parameters, validateData = (struct, data) => {
-    for (let param of struct) {
-      let { name, type } = param, value = data[name], integerMatch = type.match(integerRegex);
-      if (integerMatch && (typeof value == "number" || typeof value == "bigint")) {
-        let [_type, base, size_] = integerMatch;
-        numberToHex(value, {
-          signed: base === "int",
-          size: Number.parseInt(size_, 10) / 8
-        });
-      }
-      if (type === "address" && typeof value == "string" && !isAddress(value))
-        throw new InvalidAddressError({ address: value });
-      if (type === "string" && value !== void 0 && value !== null && typeof value != "string")
-        throw new InvalidStringValueError({ value });
-      let bytesMatch = type.match(bytesRegex);
-      if (bytesMatch) {
-        let [_type, size_] = bytesMatch;
-        if (size_ && size(value) !== Number.parseInt(size_, 10))
-          throw new BytesSizeMismatchError({
-            expectedSize: Number.parseInt(size_, 10),
-            givenSize: size(value)
-          });
-      }
-      Object.hasOwn(types, type) && validateData(types[type], value), type.endsWith("]") && validateArray(type, value);
-    }
-  }, validateArray = (type, value) => {
-    if (!Array.isArray(value))
-      return;
-    let inner = type.slice(0, type.lastIndexOf("[")), length = type.slice(type.lastIndexOf("[") + 1, -1);
-    if (length && value.length !== Number.parseInt(length, 10))
-      throw new AbiEncodingArrayLengthMismatchError({
-        expectedLength: Number.parseInt(length, 10),
-        givenLength: value.length,
-        type
-      });
-    for (let item of value)
-      inner.endsWith("]") ? validateArray(inner, item) : Object.hasOwn(types, inner) ? item && validateData(types[inner], item) : validateData([{ name: "item", type: inner }], { item });
+
+// node_modules/viem/_esm/utils/abi/decodeEventLog.js
+init_abi();
+init_cursor();
+init_getAddress();
+init_size();
+init_toEventSelector();
+init_regex2();
+init_decodeAbiParameters();
+init_formatAbiItem2();
+var docsPath = "/docs/contract/decodeEventLog";
+function toEventPlan(abiItem) {
+  let { inputs } = abiItem, isUnnamed = inputs?.some((x) => !("name" in x && x.name));
+  return {
+    abiItem,
+    indexedInputs: inputs.map((x, i) => [x, i]).filter(([x]) => "indexed" in x && x.indexed).map(([x, i]) => [x, i, topicKind(x)]),
+    isUnnamed,
+    nonIndexedInputs: inputs.filter((x) => !("indexed" in x && x.indexed)),
+    selector: void 0
   };
-  for (let type of Object.keys(types))
-    validateReference(type);
-  for (let struct of Object.values(types))
-    for (let field of struct ?? [])
-      validateField(field.type, types);
-  if (types.EIP712Domain && domain) {
-    if (typeof domain != "object")
-      throw new InvalidDomainError({ domain });
-    validateData(types.EIP712Domain, domain);
+}
+function decodeEventLogWithPlan(plan, { data, eventName, strict, topics }) {
+  let { abiItem } = plan, signature = topics[0], events = "name" in abiItem ? [abiItem] : [];
+  if (events.length > 0 && signature && !abiItem.anonymous && (plan.selector ??= toEventSelector(formatAbiItem2(abiItem)), signature.toLowerCase() === plan.selector))
+    return decodeMatchedEventLog({
+      argTopics: topics.slice(1),
+      data,
+      plan,
+      strict
+    });
+  if (anonymousCandidates(events, topics.length, eventName).length === 0)
+    throw signature ? new AbiEventSignatureNotFoundError(signature, { docsPath }) : new AbiEventSignatureEmptyTopicsError({ docsPath });
+  return decodeMatchedEventLog({ argTopics: topics, data, plan, strict });
+}
+function anonymousCandidates(events, topicCount, eventName) {
+  return (eventName ? events.filter((item) => item.name === eventName) : events.every((item) => item.anonymous) ? events : []).filter((item) => item.anonymous && indexedCount(item) === topicCount);
+}
+function indexedCount(item) {
+  return item.inputs?.filter((input) => input.indexed).length ?? 0;
+}
+function decodeMatchedEventLog({ argTopics, data, plan, strict }) {
+  let { abiItem, indexedInputs, isUnnamed, nonIndexedInputs } = plan, { name, inputs } = abiItem, args = isUnnamed ? [] : {}, missingIndexedInputs = [];
+  for (let i = 0; i < indexedInputs.length; i++) {
+    let [param, argIndex, kind] = indexedInputs[i], topic = argTopics[i];
+    if (!topic) {
+      if (strict)
+        throw new DecodeLogTopicsMismatch({
+          abiItem,
+          param
+        });
+      missingIndexedInputs.push([param, argIndex]);
+      continue;
+    }
+    args[isUnnamed ? argIndex : param.name || argIndex] = decodeTopic(param, kind, topic);
   }
-  if (primaryType !== "EIP712Domain")
-    if (types[primaryType])
-      validateData(types[primaryType], message);
-    else
-      throw new InvalidPrimaryTypeError({ primaryType, types });
-}
-function getTypesForEIP712Domain({ domain }) {
-  return [
-    domain?.name != null && { name: "name", type: "string" },
-    domain?.version != null && { name: "version", type: "string" },
-    domain?.chainId != null && { name: "chainId", type: "uint256" },
-    domain?.verifyingContract != null && {
-      name: "verifyingContract",
-      type: "address"
-    },
-    domain?.salt != null && { name: "salt", type: "bytes32" }
-  ].filter(Boolean);
-}
-function validateField(type, types) {
-  let baseType = stripArraySuffix(type);
-  if (baseType === "int" || baseType === "uint")
-    throw new InvalidTypedDataTypeError({ type });
-  if (!Object.hasOwn(types, baseType) && !isSolidityType(baseType))
-    throw new InvalidTypedDataTypeError({ type });
-}
-function stripArraySuffix(type) {
-  let end = type.length;
-  for (; type[end - 1] === "]"; ) {
-    let start = type.lastIndexOf("[", end - 2);
-    if (start === -1 || !/^[0-9]*$/.test(type.slice(start + 1, end - 1)))
-      break;
-    end = start;
+  let inputsToDecode = strict ? nonIndexedInputs : [...missingIndexedInputs.map(([param]) => param), ...nonIndexedInputs];
+  if (inputsToDecode.length > 0) {
+    if (data && data !== "0x")
+      try {
+        let decodedData = decodeAbiParameters(inputsToDecode, data);
+        if (decodedData) {
+          let dataIndex = 0;
+          if (!strict)
+            for (let [param, argIndex] of missingIndexedInputs)
+              args[isUnnamed ? argIndex : param.name || argIndex] = decodedData[dataIndex++];
+          if (isUnnamed)
+            for (let i = 0; i < inputs.length; i++)
+              args[i] === void 0 && dataIndex < decodedData.length && (args[i] = decodedData[dataIndex++]);
+          else
+            for (let i = 0; i < nonIndexedInputs.length; i++)
+              args[nonIndexedInputs[i].name] = decodedData[dataIndex++];
+        }
+      } catch (err) {
+        if (strict)
+          throw err instanceof AbiDecodingDataSizeTooSmallError || err instanceof PositionOutOfBoundsError ? new DecodeLogDataMismatch({
+            abiItem,
+            data,
+            params: inputsToDecode,
+            size: size(data)
+          }) : err;
+      }
+    else if (strict)
+      throw new DecodeLogDataMismatch({
+        abiItem,
+        data: "0x",
+        params: inputsToDecode,
+        size: 0
+      });
   }
-  return type.slice(0, end);
+  return {
+    eventName: name,
+    args: Object.values(args).length > 0 ? args : void 0
+  };
 }
-function isSolidityType(type) {
-  return type === "address" || type === "bool" || type === "string" || bytesRegex.test(type) || integerRegex.test(type);
+function topicKind(param) {
+  let { type } = param;
+  if (typeof type != "string")
+    return "decode";
+  if (type === "string" || type === "bytes" || type === "tuple" || type.match(/^(.*)\[(\d+)?\]$/))
+    return "hashed";
+  if (type === "address")
+    return "address";
+  if (bytesRegex.test(type))
+    return "bytes";
+  let integer = integerRegex.exec(type);
+  return integer?.[1] === "uint" && Number(integer[2] ?? 256) > 48 ? "uint" : "decode";
 }
-function validateReference(type) {
-  if (!/^[A-Za-z0-9_$:]+$/.test(type) || type === "address" || type === "bool" || type === "string" || /^(u?int|bytes)[0-9]*$/.test(type))
-    throw new InvalidStructTypeError({ type });
+var topicRegex = /^0x[0-9a-fA-F]{64}$/;
+function decodeTopic(param, kind, value) {
+  return kind !== "decode" && kind !== "hashed" && topicRegex.test(value) ? kind === "address" ? checksumAddress(`0x${value.slice(26).toLowerCase()}`) : kind === "uint" ? BigInt(value) : value.slice(0, 2 + Number(param.type.slice(5)) * 2).toLowerCase() : param.type === "string" || param.type === "bytes" || param.type === "tuple" || param.type.match(/^(.*)\[(\d+)?\]$/) ? value : (decodeAbiParameters([param], value) || [])[0];
 }
 
-// node_modules/viem/_esm/utils/signature/hashTypedData.js
-function hashTypedData(parameters) {
-  let { domain = {}, message, primaryType } = parameters, types = {
-    EIP712Domain: getTypesForEIP712Domain({ domain }),
-    ...parameters.types
-  };
-  validateTypedData({
-    domain,
-    message,
-    primaryType,
-    types
-  });
-  let parts = ["0x1901"];
-  return domain && parts.push(hashDomain({
-    domain,
-    types
-  })), primaryType !== "EIP712Domain" && parts.push(hashStruct({
-    data: message,
-    primaryType,
-    types
-  })), keccak256(concat(parts));
-}
-function hashDomain({ domain, types }) {
-  return hashStruct({
-    data: domain,
-    primaryType: "EIP712Domain",
-    types
-  });
-}
-function hashStruct({ data, primaryType, types }) {
-  let encoded = encodeData({
-    data,
-    primaryType,
-    typeHashes: /* @__PURE__ */ new Map(),
-    types
-  });
-  return keccak256(encoded);
-}
-function encodeData({ data, primaryType, typeHashes, types }) {
-  let encodedTypes = [{ type: "bytes32" }], encodedValues = [
-    typeHashes.get(primaryType) ?? (() => {
-      let hash2 = hashType({ primaryType, types });
-      return typeHashes.set(primaryType, hash2), hash2;
-    })()
-  ];
-  for (let field of types[primaryType]) {
-    let [type, value] = encodeField({
-      typeHashes,
-      types,
-      name: field.name,
-      type: field.type,
-      value: data[field.name]
-    });
-    encodedTypes.push(type), encodedValues.push(value);
+// node_modules/viem/_esm/utils/abi/parseEventLogs.js
+init_encodeAbiParameters();
+init_getAbiItem();
+function parseEventLogs(parameters) {
+  let { abi, args, logs, strict = !0 } = parameters, eventName = (() => {
+    if (parameters.eventName)
+      return Array.isArray(parameters.eventName) ? parameters.eventName : [parameters.eventName];
+  })(), plans = [], bySelector = /* @__PURE__ */ new Map();
+  for (let abiItem of abi) {
+    if (abiItem.type !== "event")
+      continue;
+    let topic = toEventSelector(abiItem), plan = { ...toEventPlan(abiItem), topic };
+    if (plans.push(plan), abiItem.anonymous)
+      continue;
+    let list = bySelector.get(plan.topic);
+    list ? list.push(plan) : bySelector.set(plan.topic, [plan]);
   }
-  return encodeAbiParameters(encodedTypes, encodedValues);
-}
-function hashType({ primaryType, types }) {
-  let encodedHashType = toHex(encodeType({ primaryType, types }));
-  return keccak256(encodedHashType);
-}
-function encodeType({ primaryType, types }) {
-  let result = "", unsortedDeps = findTypeDependencies({ primaryType, types });
-  unsortedDeps.delete(primaryType);
-  let deps = [primaryType, ...Array.from(unsortedDeps).sort()];
-  for (let type of deps)
-    result += `${type}(${types[type].map(({ name, type: t }) => `${t} ${name}`).join(",")})`;
+  let anonymousPlans = eventName ? plans.filter((item) => item.abiItem.anonymous && eventName.includes(item.abiItem.name)) : plans.every((item) => item.abiItem.anonymous) ? plans : [], result = [];
+  for (let log2 of logs) {
+    let formattedLog = typeof log2.blockNumber == "string" ? formatLog(log2) : log2, { topics } = formattedLog, plansBySelector = bySelector.get(topics[0]?.toLowerCase()), candidates = (() => {
+      if (plansBySelector)
+        return eventName ? plansBySelector.filter((item) => eventName.includes(item.abiItem.name)) : plansBySelector;
+      let anonymous = anonymousPlans.filter((item) => item.indexedInputs.length === topics.length);
+      return anonymous.length === 1 ? anonymous : [];
+    })();
+    if (candidates.length === 0)
+      continue;
+    let event, plan;
+    for (let item of candidates)
+      if (!(topics.length - (item.abiItem.anonymous ? 0 : 1) < item.indexedInputs.length || item.nonIndexedInputs.length > 0 && (!formattedLog.data || formattedLog.data === "0x")))
+        try {
+          event = decodeEventLogWithPlan(item, {
+            data: formattedLog.data,
+            // A log's own `eventName` narrows anonymous events, as before.
+            eventName: formattedLog.eventName,
+            strict: !0,
+            topics
+          }), plan = item;
+          break;
+        } catch {
+        }
+    if (!event && !strict) {
+      let fallback = candidates[0];
+      if (!fallback || fallback.abiItem.anonymous)
+        continue;
+      plan = fallback;
+      try {
+        event = decodeEventLogWithPlan(plan, {
+          data: formattedLog.data,
+          eventName: void 0,
+          strict: !1,
+          topics
+        });
+      } catch {
+        event = { eventName: plan.abiItem.name, args: plan.isUnnamed ? [] : {} };
+      }
+    }
+    !event || !plan || eventName && !eventName.includes(event.eventName) || includesArgs({
+      anonymous: plan.abiItem.anonymous,
+      args: event.args,
+      inputs: plan.abiItem.inputs,
+      matchArgs: args,
+      topics
+    }) && result.push({ ...event, ...formattedLog });
+  }
   return result;
 }
-function findTypeDependencies({ primaryType: primaryType_, types }, results = /* @__PURE__ */ new Set()) {
-  let primaryType = stripArraySuffix(primaryType_);
-  if (results.has(primaryType) || types[primaryType] === void 0)
-    return results;
-  results.add(primaryType);
-  for (let field of types[primaryType])
-    findTypeDependencies({ primaryType: field.type, types }, results);
-  return results;
-}
-function encodeField({ typeHashes, types, name, type, value }) {
-  if (types[type] !== void 0)
-    return [
-      { type: "bytes32" },
-      keccak256(encodeData({ data: value, primaryType: type, typeHashes, types }))
-    ];
-  if (type === "bytes")
-    return [{ type: "bytes32" }, keccak256(value)];
-  if (type === "string")
-    return [{ type: "bytes32" }, keccak256(toHex(value))];
-  if (type.lastIndexOf("]") === type.length - 1) {
-    let parsedType = type.slice(0, type.lastIndexOf("[")), typeValuePairs = value.map((item) => encodeField({
-      name,
-      type: parsedType,
-      typeHashes,
-      types,
-      value: item
-    }));
-    return [
-      { type: "bytes32" },
-      keccak256(encodeAbiParameters(typeValuePairs.map(([t]) => t), typeValuePairs.map(([, v]) => v)))
-    ];
+function includesArgs(parameters) {
+  let { anonymous, args, inputs, matchArgs, topics } = parameters;
+  if (!matchArgs)
+    return !0;
+  if (!args)
+    return !1;
+  let topicInputs = inputs.filter((input) => input.indexed).slice(0, anonymous ? topics.length : topics.length - 1);
+  function isReference(input) {
+    return input.type === "tuple" || arrayRegex.test(input.type);
   }
-  return [{ type }, value];
+  function isIndexedReference(input) {
+    return topicInputs.includes(input) && isReference(input);
+  }
+  function toAlternatives(input, value) {
+    return isReference(input) ? (Array.isArray(value) ? [value, ...value] : [value]).filter((value2) => isIndexedReference(input) && typeof value2 == "string" || isArgOfType(value2, input)) : Array.isArray(value) ? value : [value];
+  }
+  function isEqual(input, value, arg) {
+    try {
+      if (input.type === "address")
+        return isAddressEqual(value, arg);
+      if (topicInputs.includes(input) && (input.type === "string" || input.type === "bytes")) {
+        let bytes = input.type === "string" ? stringToBytes(value) : toBytes(value);
+        return typeof arg == "string" && keccak256(bytes) === arg.toLowerCase();
+      }
+      if (isIndexedReference(input)) {
+        let hash2 = typeof value == "string" ? value.toLowerCase() : keccak256(encodeTopicValue(input, value));
+        return typeof arg == "string" && hash2 === arg.toLowerCase();
+      }
+      return isReference(input) ? encodeAbiParameters([input], [value]).toLowerCase() === encodeAbiParameters([input], [arg]).toLowerCase() : typeof value == "string" && typeof arg == "string" && bytesRegex.test(input.type) ? value.toLowerCase() === arg.toLowerCase() : integerRegex.test(input.type) && (typeof value == "number" || typeof value == "bigint") && (typeof arg == "number" || typeof arg == "bigint") ? BigInt(value) === BigInt(arg) : value === arg;
+    } catch {
+      return !1;
+    }
+  }
+  return Array.isArray(args) && Array.isArray(matchArgs) ? matchArgs.every((value, index) => {
+    if (value == null)
+      return !0;
+    let input = inputs[index];
+    return input ? toAlternatives(input, value).some((value2) => isEqual(input, value2, args[index])) : !1;
+  }) : typeof args == "object" && !Array.isArray(args) && typeof matchArgs == "object" && !Array.isArray(matchArgs) ? Object.entries(matchArgs).every(([key, value]) => {
+    if (value == null)
+      return !0;
+    let input = inputs.find((input2) => input2.name === key);
+    return input ? toAlternatives(input, value).some((value2) => isEqual(input, value2, args[key])) : !1;
+  }) : !1;
+}
+function encodeTopicValue(input, value) {
+  if (input.type === "string")
+    return padInPlace(stringToHex(value));
+  if (input.type === "bytes") {
+    let hex = value;
+    return padInPlace(hex.length % 2 ? `0x0${hex.slice(2)}` : hex);
+  }
+  let array = arrayRegex.exec(input.type);
+  if (array) {
+    let item = { ...input, type: array[1] };
+    return concatHex(value.map((element) => encodeTopicValue(item, element)));
+  }
+  if (input.type === "tuple") {
+    let { components } = input;
+    return concatHex(components.map((component, index) => encodeTopicValue(component, Array.isArray(value) ? value[index] : value[component.name])));
+  }
+  return encodeAbiParameters([input], [value]);
+}
+function padInPlace(hex) {
+  return padHex(hex, { dir: "right", size: Math.ceil(size(hex) / 32) * 32 });
 }
 
 // node_modules/viem/_esm/utils/unit/formatUnits.js
@@ -4830,167 +2665,12 @@ function formatUnits(value, decimals) {
   return format(value, decimals);
 }
 
-// node_modules/viem/_esm/utils/signature/serializeSignature.js
-init_secp256k1();
-init_fromHex();
-init_toBytes();
-function serializeSignature({ r, s, to = "hex", v, yParity }) {
-  let yParity_ = (() => {
-    if (yParity === 0 || yParity === 1)
-      return yParity;
-    if (v && (v === 27n || v === 28n || v >= 35n))
-      return v % 2n === 0n ? 1 : 0;
-    throw new Error("Invalid `v` or `yParity` value");
-  })(), signature = `0x${new secp256k1.Signature(hexToBigInt(r), hexToBigInt(s)).toCompactHex()}${yParity_ === 0 ? "1b" : "1c"}`;
-  return to === "hex" ? signature : hexToBytes(signature);
-}
-
 // node_modules/viem/_esm/index.js
 init_abis();
-init_encodeFunctionData();
 init_isAddress();
-init_toHex();
-init_keccak256();
-
-// node_modules/viem/_esm/accounts/generatePrivateKey.js
-init_secp256k1();
-init_toHex();
-function generatePrivateKey() {
-  return toHex(secp256k1.utils.randomPrivateKey());
-}
-
-// node_modules/viem/_esm/accounts/privateKeyToAccount.js
-init_secp256k1();
-init_toHex();
-
-// node_modules/viem/_esm/accounts/toAccount.js
-init_address();
-init_isAddress();
-function toAccount(source) {
-  if (typeof source == "string") {
-    if (!isAddress(source, { strict: !1 }))
-      throw new InvalidAddressError({ address: source });
-    return {
-      address: source,
-      type: "json-rpc"
-    };
-  }
-  if (!isAddress(source.address, { strict: !1 }))
-    throw new InvalidAddressError({ address: source.address });
-  return {
-    address: source.address,
-    nonceManager: source.nonceManager,
-    sign: source.sign,
-    signAuthorization: source.signAuthorization,
-    signMessage: source.signMessage,
-    signTransaction: source.signTransaction,
-    signTypedData: source.signTypedData,
-    source: "custom",
-    type: "local"
-  };
-}
-
-// node_modules/viem/_esm/accounts/utils/sign.js
-init_secp256k1();
-init_isHex();
-init_toBytes();
-init_toHex();
-var extraEntropy = !1;
-async function sign({ hash: hash2, privateKey, to = "object" }) {
-  let { r, s, recovery } = secp256k1.sign(hash2.slice(2), privateKey.slice(2), {
-    lowS: !0,
-    extraEntropy: isHex(extraEntropy, { strict: !1 }) ? hexToBytes(extraEntropy) : extraEntropy
-  }), signature = {
-    r: numberToHex(r, { size: 32 }),
-    s: numberToHex(s, { size: 32 }),
-    v: recovery ? 28n : 27n,
-    yParity: recovery
-  };
-  return to === "bytes" || to === "hex" ? serializeSignature({ ...signature, to }) : signature;
-}
-
-// node_modules/viem/_esm/accounts/utils/signAuthorization.js
-async function signAuthorization(parameters) {
-  let { chainId, nonce, privateKey, to = "object" } = parameters, address = parameters.contractAddress ?? parameters.address, signature = await sign({
-    hash: hashAuthorization({ address, chainId, nonce }),
-    privateKey,
-    to
-  });
-  return to === "object" ? {
-    address,
-    chainId,
-    nonce,
-    ...signature
-  } : signature;
-}
-
-// node_modules/viem/_esm/accounts/utils/signMessage.js
-async function signMessage({ message, privateKey }) {
-  return await sign({ hash: hashMessage(message), privateKey, to: "hex" });
-}
-
-// node_modules/viem/_esm/accounts/utils/signTransaction.js
-init_keccak256();
-async function signTransaction(parameters) {
-  let { privateKey, transaction: transaction2, serializer = serializeTransaction } = parameters, signableTransaction = (() => {
-    let unsigned = {
-      ...transaction2,
-      r: void 0,
-      s: void 0,
-      v: void 0,
-      yParity: void 0
-    };
-    return transaction2.type === "eip4844" || typeof transaction2.blobs < "u" || typeof transaction2.sidecars < "u" ? {
-      ...unsigned,
-      sidecars: !1
-    } : unsigned;
-  })(), signature = await sign({
-    hash: keccak256(await serializer(signableTransaction)),
-    privateKey
-  });
-  return await serializer(transaction2, signature);
-}
-
-// node_modules/viem/_esm/accounts/utils/signTypedData.js
-async function signTypedData(parameters) {
-  let { privateKey, ...typedData } = parameters;
-  return await sign({
-    hash: hashTypedData(typedData),
-    privateKey,
-    to: "hex"
-  });
-}
-
-// node_modules/viem/_esm/accounts/privateKeyToAccount.js
-function privateKeyToAccount(privateKey, options = {}) {
-  let { nonceManager } = options, publicKey = toHex(secp256k1.getPublicKey(privateKey.slice(2), !1)), address = publicKeyToAddress(publicKey);
-  return {
-    ...toAccount({
-      address,
-      nonceManager,
-      async sign({ hash: hash2 }) {
-        return sign({ hash: hash2, privateKey, to: "hex" });
-      },
-      async signAuthorization(authorization) {
-        return signAuthorization({ ...authorization, privateKey });
-      },
-      async signMessage({ message }) {
-        return signMessage({ message, privateKey });
-      },
-      async signTransaction(transaction2, { serializer } = {}) {
-        return signTransaction({ privateKey, transaction: transaction2, serializer });
-      },
-      async signTypedData(typedData) {
-        return signTypedData({ ...typedData, privateKey });
-      }
-    }),
-    publicKey,
-    source: "privateKey"
-  };
-}
 
 // demo/app.js
-var DIRECTORY = "https://validator.nymtech.net/api/", ECHO = "https://api.ipify.org", MEGAFUEL = "https://bsc-megafuel-testnet.nodereal.io", USDT = "0x337610d27c682E347C9cD60BD4b3b107C9d34dDd", NETS = [
+var DIRECTORY = "https://validator.nymtech.net/api/", ECHO = "https://api.ipify.org", USDT = "0x337610d27c682E347C9cD60BD4b3b107C9d34dDd", NETS = [
   { name: "BSC testnet", url: "https://bsc-testnet-dataseed.bnbchain.org" },
   { name: "opBNB testnet", url: "https://opbnb-testnet-rpc.bnbchain.org" }
 ], TRIES = 3, $ = (id) => document.getElementById(id), counts = { mixnet: 0, clearnet: 0, blocked: 0 }, nodes = [];
@@ -5093,26 +2773,18 @@ async function exitAddress() {
 async function balances() {
   let address = $("address").value.trim();
   if (!isAddress(address, { strict: !1 })) throw new Error("that is not a BNB Chain address");
-  let found = await Promise.all(NETS.map(async (n) => `${formatUnits(BigInt(await rpc(n.url, "eth_getBalance", [address, "latest"])), 18)} tBNB on ${n.name}`));
+  let found = await Promise.all(NETS.map(async (n) => `${Number(Number(formatUnits(BigInt(await rpc(n.url, "eth_getBalance", [address, "latest"])), 18)).toFixed(6))} tBNB on ${n.name}`));
   say("balance", found.join(`
 `));
 }
 async function transaction() {
-  let key = privateKeyToAccount(generatePrivateKey()), call = { to: USDT, data: encodeFunctionData({ abi: erc20Abi, functionName: "transfer", args: [key.address, 0n] }) };
-  say("tx", "Asking MegaFuel to pay the fee.");
-  let gas = BigInt(await rpc(NETS[0].url, "eth_estimateGas", [{ from: key.address, ...call }])) * 12n / 10n;
-  if (!(await rpc(MEGAFUEL, "pm_isSponsorable", [{ from: key.address, ...call, value: "0x0", gas: toHex(gas) }]))?.sponsorable) throw new Error("MegaFuel declined to pay the fee just now, so nothing was sent");
-  let raw = await key.signTransaction({ type: "legacy", chainId: 97, nonce: 0, gas, gasPrice: 0n, value: 0n, ...call }), hash2 = keccak256(raw);
-  await rpc(MEGAFUEL, "eth_sendRawTransaction", [raw]), say("tx", "Sent. Waiting for a block."), $("hash").textContent = hash2, $("explorer").href = `https://testnet.bscscan.com/tx/${hash2}`, $("sent").hidden = !1;
-  for (let i = 0; i < 20; i++) {
-    let r = await rpc(NETS[0].url, "eth_getTransactionReceipt", [hash2]).catch(() => null);
-    if (r) {
-      say("tx", r.status === "0x1" ? `Confirmed in block ${parseInt(r.blockNumber, 16)}. MegaFuel paid the fee.` : "The transaction failed on the chain.", r.status !== "0x1");
-      return;
-    }
-    await new Promise((k) => setTimeout(k, 3e3));
-  }
-  say("tx", "Sent, but no block yet. Look up the hash in a minute.");
+  let hash2 = $("hash").value.trim();
+  if (!/^0x[0-9a-f]{64}$/i.test(hash2)) throw new Error("that is not a transaction hash");
+  let r = await rpc(NETS[0].url, "eth_getTransactionReceipt", [hash2]);
+  if (!r) throw new Error("BSC testnet has no transaction with this hash");
+  let price = BigInt(r.effectiveGasPrice ?? 0), moved = parseEventLogs({ abi: erc20Abi, eventName: "Transfer", logs: r.logs })[0], what = moved && moved.address.toLowerCase() === USDT.toLowerCase() ? `${formatUnits(moved.args.value, 18)} test USDT` : moved ? "a BEP-20 token" : "BNB or a contract call";
+  say("tx", [`${r.status === "0x1" ? "Confirmed" : "Failed"} in block ${parseInt(r.blockNumber, 16)}`, `Moved: ${what}`, `Network fee: ${price ? `${formatUnits(price * BigInt(r.gasUsed), 18)} tBNB` : "0, because a sponsor paid it"}`].join(`
+`), r.status !== "0x1");
 }
 var TARGET = "https://bsc-testnet-dataseed.bnbchain.org/", inWorker = () => new Promise((res) => {
   let w = new Worker(URL.createObjectURL(new Blob([`addEventListener('securitypolicyviolation',()=>postMessage(true));fetch('${TARGET}?worker').then(()=>postMessage(false),()=>setTimeout(()=>postMessage(false),800))`])));
@@ -5179,7 +2851,7 @@ var press = (button, note, work) => $(button).addEventListener("click", async ()
 press("show-ip", "ip-note", exitAddress);
 press("read", "balance", balances);
 press("escape", "escape-note", escape);
-press("send", "tx", transaction);
+press("receipt", "tx", transaction);
 $("connect").addEventListener("click", connect);
 $("again").addEventListener("click", () => location.reload());
 attempt() && (say("joined", `That gateway did not answer. Trying another one (${attempt() + 1} of ${TRIES}).`), connect());

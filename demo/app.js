@@ -1,12 +1,10 @@
 // The browser demo behind docs/try. It uses no server of ours and asks for no wallet.
 // Every request goes through ask(), which sends it over the Nym mixnet or fails.
 import { mixFetch, setupMixTunnel, getTunnelState } from '@nymproject/mix-fetch';
-import { encodeFunctionData, erc20Abi, formatUnits, isAddress, keccak256, toHex } from 'viem';
-import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts';
+import { erc20Abi, formatUnits, isAddress, parseEventLogs } from 'viem';
 
 const DIRECTORY = 'https://validator.nymtech.net/api/';
 const ECHO = 'https://api.ipify.org';
-const MEGAFUEL = 'https://bsc-megafuel-testnet.nodereal.io';
 const USDT = '0x337610d27c682E347C9cD60BD4b3b107C9d34dDd';
 const NETS = [
   { name: 'BSC testnet', url: 'https://bsc-testnet-dataseed.bnbchain.org' },
@@ -124,27 +122,17 @@ async function exitAddress() {
 async function balances() {
   const address = $('address').value.trim();
   if (!isAddress(address, { strict: false })) throw new Error('that is not a BNB Chain address');
-  const found = await Promise.all(NETS.map(async (n) => `${formatUnits(BigInt(await rpc(n.url, 'eth_getBalance', [address, 'latest'])), 18)} tBNB on ${n.name}`));
+  const found = await Promise.all(NETS.map(async (n) => `${Number(Number(formatUnits(BigInt(await rpc(n.url, 'eth_getBalance', [address, 'latest'])), 18)).toFixed(6))} tBNB on ${n.name}`));
   say('balance', found.join('\n'));
 }
 async function transaction() {
-  const key = privateKeyToAccount(generatePrivateKey());          // lives in this tab only, owns nothing
-  const call = { to: USDT, data: encodeFunctionData({ abi: erc20Abi, functionName: 'transfer', args: [key.address, 0n] }) };
-  say('tx', 'Asking MegaFuel to pay the fee.');
-  const gas = (BigInt(await rpc(NETS[0].url, 'eth_estimateGas', [{ from: key.address, ...call }])) * 12n) / 10n;
-  const offer = await rpc(MEGAFUEL, 'pm_isSponsorable', [{ from: key.address, ...call, value: '0x0', gas: toHex(gas) }]);
-  if (!offer?.sponsorable) throw new Error('MegaFuel declined to pay the fee just now, so nothing was sent');
-  const raw = await key.signTransaction({ type: 'legacy', chainId: 97, nonce: 0, gas, gasPrice: 0n, value: 0n, ...call });
-  const hash = keccak256(raw);
-  await rpc(MEGAFUEL, 'eth_sendRawTransaction', [raw]);
-  say('tx', 'Sent. Waiting for a block.');
-  $('hash').textContent = hash; $('explorer').href = `https://testnet.bscscan.com/tx/${hash}`; $('sent').hidden = false;
-  for (let i = 0; i < 20; i++) {
-    const r = await rpc(NETS[0].url, 'eth_getTransactionReceipt', [hash]).catch(() => null);
-    if (r) { say('tx', r.status === '0x1' ? `Confirmed in block ${parseInt(r.blockNumber, 16)}. MegaFuel paid the fee.` : 'The transaction failed on the chain.', r.status !== '0x1'); return; }
-    await new Promise((k) => setTimeout(k, 3000));
-  }
-  say('tx', 'Sent, but no block yet. Look up the hash in a minute.');
+  const hash = $('hash').value.trim();
+  if (!/^0x[0-9a-f]{64}$/i.test(hash)) throw new Error('that is not a transaction hash');
+  const r = await rpc(NETS[0].url, 'eth_getTransactionReceipt', [hash]);
+  if (!r) throw new Error('BSC testnet has no transaction with this hash');
+  const price = BigInt(r.effectiveGasPrice ?? 0), moved = parseEventLogs({ abi: erc20Abi, eventName: 'Transfer', logs: r.logs })[0];
+  const what = moved && moved.address.toLowerCase() === USDT.toLowerCase() ? `${formatUnits(moved.args.value, 18)} test USDT` : moved ? 'a BEP-20 token' : 'BNB or a contract call';
+  say('tx', [`${r.status === '0x1' ? 'Confirmed' : 'Failed'} in block ${parseInt(r.blockNumber, 16)}`, `Moved: ${what}`, `Network fee: ${price ? `${formatUnits(price * BigInt(r.gasUsed), 18)} tBNB` : '0, because a sponsor paid it'}`].join('\n'), r.status !== '0x1');
 }
 
 // Real attempts to reach a BNB Chain node directly. The browser reports each one it refuses.
@@ -191,7 +179,7 @@ const press = (button, note, work) => $(button).addEventListener('click', async 
 press('show-ip', 'ip-note', exitAddress);
 press('read', 'balance', balances);
 press('escape', 'escape-note', escape);
-press('send', 'tx', transaction);
+press('receipt', 'tx', transaction);
 $('connect').addEventListener('click', connect);
 $('again').addEventListener('click', () => location.reload());
 if (attempt()) { say('joined', `That gateway did not answer. Trying another one (${attempt() + 1} of ${TRIES}).`); connect(); }

@@ -1,6 +1,6 @@
 {
   "name": "mixbnb",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "BNB Chain wallet whose network traffic goes through the Nym mixnet, or not at all",
   "type": "module",
   "license": "MIT",

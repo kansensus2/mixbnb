@@ -14,6 +14,10 @@ An RPC provider normally sees your IP address next to every address you query an
 - Asks MegaFuel, the BNB Chain paymaster, to cover the fee, and falls back to a normal fee if it declines.
 - Shows every network flow live: mixnet, direct or blocked.
 
+## Try it without installing
+
+[Open the browser demo](https://kansensus2.github.io/mixbnb/try/). It needs no wallet. It joins the mixnet, shows the exit address, reads a balance and a transaction from BNB Chain, and tries nine ways to reach a node directly. Once it has picked an entry gateway, the page tells the browser to refuse every other connection except the Nym directory. The source is in [`demo/`](demo/app.js). Networks that block the gateway's port, usually 9001, stop the demo.
+
 ## Run
 
 Needs Node.js 22 or later.
@@ -94,7 +98,7 @@ Shown live on testnet: a BNB transfer on BSC, a BEP-20 transfer whose fee MegaFu
 | End to end on BNB Chain (25%) | [Confirmed transactions](report/ROUTING-REPORT.md#5-bnb-chain-transactions) sent from this wallet: BNB and BEP-20 transfers on BSC, the bridge to opBNB, and a transfer on opBNB. |
 | BNB stack (20%) | See the table above. MegaFuel paid the fee of the BEP-20 transfer. |
 
-To check the bypass claim yourself, without a wallet or a mixnet connection:
+The quickest check is [the browser demo](https://kansensus2.github.io/mixbnb/try/). To check the wallet's own bypass protection, without a wallet or a mixnet connection:
 
 ```
 npm ci

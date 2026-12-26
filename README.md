@@ -21,7 +21,7 @@ Needs Node.js 22 or later.
 ```
 npm install
 npm test            # no internet needed
-npm run check       # tries 14 ways to bypass the mixnet; all must be blocked
+npm run check       # tries 20 ways to bypass the mixnet; all must be blocked
 npm start           # opens nothing by itself: copy the printed link into your browser
 npm run report      # writes report/ROUTING-REPORT.md
 ```
@@ -69,6 +69,7 @@ Pin nodes only for this test. A fixed exit makes your sessions linkable, and an 
 | TCP and TLS | Only hosts admitted by the two rules above |
 | DNS | Same hosts only |
 | UDP, child processes, worker threads | Denied |
+| Native addons, Node's internal bindings, the debugger | Denied |
 | Wallet page | Content-Security-Policy: this computer only |
 
 `src/guard.js` loads before any other module. `src/oswatch.js` runs in another process, asks the operating system for the wallet's real connections, and compares them with what the guard admitted.
@@ -84,10 +85,28 @@ Pin nodes only for this test. A fixed exit makes your sessions linkable, and an 
 
 Shown live on testnet: a BNB transfer on BSC, a BEP-20 transfer whose fee MegaFuel paid, a move of BNB to opBNB through its bridge, and a BNB transfer on opBNB. See [the routing report](report/ROUTING-REPORT.md) and [the demo video](https://youtu.be/pk6SjeDZen8). The video shows an earlier design of the wallet, and the figures of [the report from 23 December](report/ROUTING-REPORT-2026-12-23.md).
 
+## For judges
+
+| Criterion | Where to look |
+|---|---|
+| Network-flow coverage (30%) | [Every outbound flow](report/ROUTING-REPORT.md#1-outbound-flows), mixnet or clearnet, with [a reason for each exception](report/ROUTING-REPORT.md#clearnet-exceptions). All application requests go through one function in [`src/tunnel.js`](src/tunnel.js), and a test fails if other code avoids it. |
+| Routing report (25%) | [Source IP](report/ROUTING-REPORT.md#2-source-ip) with and without the mixnet. The exit was a node that the author runs, so its address could be checked. Then the [bypass test](report/ROUTING-REPORT.md#3-bypass-prevention-and-detection), the operating system's own list of connections, and [latency](report/ROUTING-REPORT.md#4-latency) of four flows. |
+| End to end on BNB Chain (25%) | [Confirmed transactions](report/ROUTING-REPORT.md#5-bnb-chain-transactions) sent from this wallet: BNB and BEP-20 transfers on BSC, the bridge to opBNB, and a transfer on opBNB. |
+| BNB stack (20%) | See the table above. MegaFuel paid the fee of the BEP-20 transfer. |
+
+To check the bypass claim yourself, without a wallet or a mixnet connection:
+
+```
+npm ci
+npm run check
+```
+
+It makes 20 attempts to leave the process. The first 14 also run without the guard, where all must succeed, so the test proves that it can see a leak. [GitHub runs it](https://github.com/kansensus2/mixbnb/actions/workflows/check.yml) on Windows, Linux and macOS after every push and once a day.
+
 ## Limits
 
 - The mixnet hides who is asking. The RPC provider still sees which addresses are asked about, and the chain stays public.
-- The guard covers JavaScript. Native code could avoid it; the project installs none.
+- The guard runs inside the wallet's own process. It stops mistakes and careless dependencies, but it is not a sandbox against hostile code.
 - The Nym client starts with a new identity each time, so every start rejoins the mixnet.
 - One address per wallet: from a recovery phrase, the first one. Transfers between your own addresses still link them on the chain.
 - Not audited: use testnet, or small amounts.

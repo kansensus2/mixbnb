@@ -89,7 +89,7 @@ export function render(d) {
     '## 5. BNB Chain transactions', '',
     ...transactions(mix.txs ?? [], row), '',
     '## Limits', '',
-    '- The guard covers JavaScript in the wallet process. Native addons or `process.binding` could avoid it; the project installs no native addons, and the operating-system check is there to reveal such a case.',
+    '- The guard runs inside the wallet process. It stops mistakes and careless dependencies, but it is not a sandbox against hostile code. The operating-system check is there to reveal a connection that the guard missed.',
     '- The exit node sees which hosts are contacted, not the content, because TLS ends at the destination.',
     '- The RPC provider still sees the addresses you query. The mixnet hides who is asking, not what is asked.',
     ...(mix.tunnel.exitPinned || mix.tunnel.entryPinned ? ['- **This run pinned specific nodes** to make the route verifiable. For daily use leave them unpinned: a fixed exit makes your sessions linkable, and running both your entry and your exit puts both ends of the route in one operator’s hands.'] : []), '',

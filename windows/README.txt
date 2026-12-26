@@ -11,7 +11,7 @@ The bundled Node.js runtime is signed by the OpenJS Foundation.
 If mixbnb.exe does not start, use mixbnb-console.cmd. It starts the same wallet
 and shows its messages. The log of mixbnb.exe is %LOCALAPPDATA%\mixbnb\mixbnb.log.
 
-bypass-check.cmd tries 14 ways to get around the mixnet. All must be blocked.
+bypass-check.cmd tries 20 ways to get around the mixnet. All must be blocked.
 It needs no internet connection.
 
 The wallet has not been audited. It shows test networks only.

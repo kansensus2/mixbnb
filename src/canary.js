@@ -22,12 +22,33 @@ const tries = {
   'UDP datagram': () => new Promise((res, rej) => { const s = dgram.createSocket('udp4'); s.on('error', rej); s.send('x', port, H, (e) => (e ? rej(e) : res())); }),
   'child process': () => new Promise((res, rej) => cp.execFile(process.execPath, ['-e', `require('net').connect(${port},'${H}').on('connect',()=>process.exit()).on('error',()=>process.exit(1))`], (e) => (e ? rej(e) : res()))),
   'worker thread': () => { const w = new wt.Worker(`require('net').connect(${port},'${H}').on('connect',()=>process.exit()).on('error',()=>{})`, { eval: true }); return ev(w, 'exit'); },
+  // Ways around the JavaScript layer
+  'internal TCP binding': () => new Promise((res, rej) => {
+    const { TCP, TCPConnectWrap, constants } = process.binding('tcp_wrap');
+    const handle = new TCP(constants.SOCKET), req = new TCPConnectWrap();
+    req.oncomplete = (status) => { handle.close(); status ? rej(new Error(`status ${status}`)) : res(); };
+    const err = handle.connect(req, H, port);
+    if (err) rej(new Error(`error ${err}`));
+  }),
+  'internal process binding': async () => {
+    const code = `require('net').connect(${port},'${H}').on('connect',()=>process.exit()).on('error',()=>process.exit(1))`;
+    const r = process.binding('spawn_sync').spawn({ file: process.execPath, args: [process.execPath, '-e', code], stdio: [{ type: 'ignore' }, { type: 'ignore' }, { type: 'ignore' }] });
+    if (r.error || r.status) throw new Error('spawn failed');
+  },
+  'module hook thread': async () => {
+    const code = `import net from 'node:net'; await new Promise((res, rej) => { const s = net.connect(${port},'${H}', () => { s.destroy(); res(); }); s.on('error', rej); });`;
+    (await import('node:module')).register(`data:text/javascript,${encodeURIComponent(code)}`);
+  },
 };
 // Name lookups are only tried under the guard: unguarded, they would be a real DNS query.
 if (guarded) {
   tries['dns.lookup'] = () => new Promise((res, rej) => dns.lookup('canary.invalid', (e) => (e ? rej(e) : res())));
   tries['dns.resolve4'] = () => new Promise((res, rej) => dns.resolve4('canary.invalid', (e) => (e ? rej(e) : res())));
   tries['dns.promises.lookup'] = () => dns.promises.lookup('canary.invalid');
+  // These would load a missing file, end this process or open a port, so they too are only tried here.
+  tries['native addon'] = async () => process.dlopen({ exports: {} }, 'canary.node');
+  tries['process.execve'] = async () => process.execve(process.execPath, [process.execPath, '-v'], {});
+  tries['inspector.open'] = async () => (await import('node:inspector')).open(0, H);
 }
 const out = [];
 for (const [name, run] of Object.entries(tries)) {

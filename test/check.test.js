@@ -35,6 +35,26 @@ test('guard admits only directory hosts and gateways listed in the directory', (
   assert.deepEqual(o.routes, ['nym-directory', 'nym-entry-gateway']);
 });
 
+test('a permitted host connects, but not to an address the caller supplies', () => {
+  const code = `
+    import net from 'node:net';
+    globalThis.WebSocket = class {};
+    const { snapshot } = await import('./src/guard.js');
+    const server = net.createServer((s) => s.end()).listen(0);
+    await new Promise((r) => server.once('listening', r));
+    const { port } = server.address();
+    new WebSocket('wss://localhost/');   // permits this name, as for a real entry gateway
+    let used = false;
+    const go = (o) => new Promise((res) => { const s = net.connect({ port, ...o }, () => res('connected')); s.on('error', (e) => res(e.code)); });
+    const r = [await go({ host: 'localhost' }),
+      await go({ host: 'localhost', lookup: (h, o, cb) => { used = true; cb(new Error('own lookup')); } }),
+      await go({ host: '127.0.0.1' })];
+    console.log(JSON.stringify({ r, used, seen: snapshot().endpoints.length > 0 }));
+    process.exit();`;
+  const o = JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', code], { encoding: 'utf8', env: { ...process.env, MIXBNB_GATEWAY_HOSTS: 'localhost' } }));
+  assert.deepEqual(o, { r: ['connected', 'connected', 'ECLEARNETBLOCKED'], used: false, seen: true });
+});
+
 test('OS watcher parsers', () => {
   assert.deepEqual(parseNetstat('  TCP    192.168.1.5:50000   203.0.113.9:443   ESTABLISHED   42\r\n  TCP  127.0.0.1:8787  0.0.0.0:0  LISTENING  42\r\n  TCP  [2001:db8::1]:5  [2001:db8::2]:443  ESTABLISHED  42\r\n  TCP 1.1.1.1:1 2.2.2.2:2 ESTABLISHED 43', 42), ['203.0.113.9:443', '2001:db8::2:443']);
   assert.deepEqual(parseLsof('node 42 u 20u IPv4 0x0 0t0 TCP 192.168.1.5:50000->203.0.113.9:443 (ESTABLISHED)\nnode 42 TCP 127.0.0.1:1->127.0.0.1:2'), ['203.0.113.9:443']);

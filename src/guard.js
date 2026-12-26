@@ -9,7 +9,8 @@ import dns from 'node:dns';
 import dgram from 'node:dgram';
 import cp from 'node:child_process';
 import workers from 'node:worker_threads';
-import { syncBuiltinESMExports } from 'node:module';
+import inspector from 'node:inspector';
+import nodeModule, { syncBuiltinESMExports } from 'node:module';
 
 export class BypassError extends Error {
   constructor(layer, target) {
@@ -95,6 +96,9 @@ net.Socket.prototype.connect = function connect(...args) {
   let o = Array.isArray(args[0]) ? args[0][0] : args[0];
   if (typeof o === 'string' && !/^\d+$/.test(o)) o = { path: o };
   else if (typeof o !== 'object' || o === null) o = { port: o, host: typeof args[1] === 'string' ? args[1] : undefined };
+  // Check and connect with the same copy. A caller's own `lookup` could send a permitted name
+  // to any address, so the guarded resolver always replaces it.
+  o = { ...o, lookup: dns.lookup };
   const host = o.host || 'localhost';
   const target = o.path ? `local socket ${o.path}` : `${host}:${o.port}`;
   if (o.path || !permits.has(host)) {
@@ -105,7 +109,8 @@ net.Socket.prototype.connect = function connect(...args) {
   const note = (ip, port) => ip && endpoints.add(`${ip.replace(/^::ffff:/, '')}:${port}`);
   this.on('connectionAttempt', note);
   this.once('connect', () => note(this.remoteAddress, this.remotePort));
-  return realConnect.apply(this, args);
+  const done = (Array.isArray(args[0]) ? args[0] : args).findLast((a) => typeof a === 'function');
+  return done ? realConnect.call(this, o, done) : realConnect.call(this, o);
 };
 
 // ---- DNS: a lookup reveals the destination even if the connection is stopped ------------
@@ -145,5 +150,10 @@ for (const k of ['send', 'connect']) {
 cp.ChildProcess.prototype.spawn = function () { throw deny('child process', 'spawn'); };
 for (const k of ['spawnSync', 'execSync', 'execFileSync']) cp[k] = () => { throw deny('child process', k); };
 workers.Worker = class { constructor() { throw deny('worker thread', 'Worker'); } };
+nodeModule.register = () => { throw deny('worker thread', 'module.register'); };   // runs hooks in a thread of their own
+process.execve = () => { throw deny('child process', 'execve'); };                 // replaces this process with another program
+process.dlopen = () => { throw deny('native code', 'addon'); };
+for (const k of ['binding', '_linkedBinding']) process[k] = (name) => { throw deny('native code', `process.${k}(${String(name)})`); };
+inspector.open = () => { throw deny('debugger', 'inspector.open'); };              // would let another program run code in here
 
 syncBuiltinESMExports();

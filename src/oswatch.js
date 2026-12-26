@@ -27,7 +27,11 @@ const remote = (a) => !/^(0\.0\.0\.0|127\.\d+\.\d+\.\d+|::1?|\*):/.test(a) && !/
 
 async function remotes(pid) {
   if (process.platform === 'win32') { const t = await run('netstat', ['-ano']); return t && parseNetstat(t, pid); }
-  if (process.platform === 'darwin') { const t = await run('lsof', ['-nP', '-iTCP', '-a', '-p', String(pid)]); return t && parseLsof(t); }
+  if (process.platform === 'darwin') {
+    // lsof exits with 1 and prints nothing when the process has no TCP connection. That is an answer.
+    const t = await new Promise((res) => execFile('lsof', ['-nP', '-iTCP', '-a', '-p', String(pid)], { maxBuffer: 1 << 25 }, (e, out, err) => res(e && !out && (e.code !== 1 || err) ? null : out)));
+    return t === null ? null : parseLsof(t);
+  }
   try {
     const dir = `/proc/${pid}/fd`;
     const links = await Promise.all((await readdir(dir)).map((f) => readlink(`${dir}/${f}`).catch(() => '')));

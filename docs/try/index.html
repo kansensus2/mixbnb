@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src blob:; style-src 'self'; font-src 'self'; img-src 'self'; connect-src https://validator.nymtech.net/api/ wss:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Try mixbnb in your browser</title>
+<meta name="description" content="Check that BNB Chain requests go through the Nym mixnet. No wallet and no download.">
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><img src="icon.svg" alt="" width="34" height="34"><strong>mixbnb</strong><span id="status" class="status" role="status">Not connected</span></header>
+<div id="signal" aria-hidden="true"></div>
+<main>
+<div class="intro">
+<h1>See BNB Chain requests go through the Nym mixnet</h1>
+<p>This page needs no wallet, no download and no test coins. It talks to BNB Chain through the mixnet, or it sends nothing. Until you press the button it contacts no one.</p>
+<p><button id="connect">Connect to the mixnet</button><button id="again" class="plain" hidden>Try again</button></p>
+<p id="joined" class="note" role="status">The page is about 7 MB. Connecting can take a minute.</p>
+</div>
+<div class="grid">
+<section>
+<h2>Which address do websites see?</h2>
+<p>An echo service returns the address that your request came from.</p>
+<button id="show-ip" class="plain" data-needs-mixnet disabled>Show the address</button>
+<p id="ip" class="big"></p>
+<p id="ip-note" class="note" role="status"></p>
+</section>
+<section>
+<h2>Read a balance</h2>
+<label>BNB Chain address <input id="address" class="mono" spellcheck="false" autocomplete="off" value="0x395ce0229911B532E7cB23c9de8293009eA226ef"></label>
+<button id="read" class="plain" data-needs-mixnet disabled>Read the balance</button>
+<p id="balance" class="note lines" role="status"></p>
+</section>
+<section>
+<h2>Try to get around the mixnet</h2>
+<p>The page tries to reach a BNB Chain node directly, in nine ways. Your browser should refuse all of them.</p>
+<button id="escape" class="plain" disabled>Try it</button>
+<ul id="ways"></ul>
+<p id="escape-note" class="note" role="status"></p>
+</section>
+<section>
+<h2>Send a real transaction</h2>
+<p>The page makes a throwaway key and sends 0 test USDT to itself on BSC testnet. MegaFuel, the BNB Chain paymaster, pays the fee.</p>
+<button id="send" data-needs-mixnet disabled>Send it</button>
+<p id="tx" class="note" role="status"></p>
+<p id="sent" hidden><code id="hash"></code> <a id="explorer" target="_blank" rel="noreferrer">Open on BscScan</a> <span class="note">That site sees your own address.</span></p>
+</section>
+</div>
+<section>
+<h2>Network traffic</h2>
+<ul class="totals"><li class="mixnet"><b id="n-mixnet">0</b> over the mixnet</li><li><b id="n-clearnet">0</b> direct, to join the mixnet</li><li><b id="n-blocked">0</b> refused</li></ul>
+<div class="scroll" tabindex="0" role="region" aria-label="Requests"><table><thead><tr><th>Time</th><th>Route</th><th>Host</th><th>Content</th><th>Took</th></tr></thead><tbody id="flows"></tbody></table></div>
+</section>
+<div class="intro small">
+<h2>What this page does not prove</h2>
+<p>The Nym directory, your entry gateway and the host of this page see your address, but not what you ask BNB Chain. The BNB Chain node sees which address you ask about, but not who asks. The browser enforces the rule for requests; a page cannot switch off WebRTC or links that you open yourself. To watch the traffic yourself, open your browser's network tools before you connect.</p>
+<p>This is a demo of the routing. The wallet is a separate program with stricter protection: <a href="../">read about it and download it</a>.</p>
+</div>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>
